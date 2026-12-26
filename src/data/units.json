@@ -1,0 +1,631 @@
+[
+  {
+    "id": "caoren",
+    "name": "曹仁",
+    "cost": 1,
+    "faction": "wei",
+    "class": "vanguard",
+    "hp": 700,
+    "atk": 45,
+    "as": 0.65,
+    "armor": 60,
+    "mr": 40,
+    "range": 1,
+    "manaStart": 30,
+    "manaMax": 80,
+    "skill": {
+      "id": "caoren_guard",
+      "name": "据守",
+      "type": "shield",
+      "desc": "获得 240 护盾持续 4 秒；护盾存在期间每次受到普攻，对 1 格内所有敌人造成 45 法术伤害。",
+      "params": {
+        "shield": 240,
+        "duration": 4,
+        "thorns": 45
+      },
+      "fixed": [
+        "duration"
+      ]
+    }
+  },
+  {
+    "id": "yuejin",
+    "name": "乐进",
+    "cost": 1,
+    "faction": "wei",
+    "class": "archer",
+    "hp": 500,
+    "atk": 55,
+    "as": 0.85,
+    "armor": 25,
+    "mr": 25,
+    "range": 3,
+    "manaStart": 0,
+    "manaMax": 40,
+    "skill": {
+      "id": "yuejin_vanguard",
+      "name": "先登",
+      "type": "damage",
+      "desc": "对目标连射 3 箭，每箭造成 66% 攻击力的物理伤害；自身攻速提升 25%，持续 4 秒。",
+      "params": {
+        "arrows": 3,
+        "ratio": 0.66,
+        "asBonus": 0.25,
+        "duration": 4
+      },
+      "fixed": [
+        "arrows",
+        "ratio",
+        "asBonus",
+        "duration"
+      ]
+    }
+  },
+  {
+    "id": "zhanghe",
+    "name": "张郃",
+    "cost": 2,
+    "faction": "wei",
+    "class": "archer",
+    "hp": 600,
+    "atk": 65,
+    "as": 0.8,
+    "armor": 30,
+    "mr": 30,
+    "range": 3,
+    "manaStart": 20,
+    "manaMax": 60,
+    "skill": {
+      "id": "zhanghe_adapt",
+      "name": "巧变",
+      "type": "damage",
+      "desc": "对当前目标及其身后 1 格内的敌人造成 156 物理伤害，并使其护甲降低 25%，持续 4 秒。",
+      "params": {
+        "damage": 156,
+        "sunder": 0.25,
+        "duration": 4,
+        "behind": 1
+      },
+      "fixed": [
+        "sunder",
+        "duration",
+        "behind"
+      ]
+    }
+  },
+  {
+    "id": "zhangliao",
+    "name": "张辽",
+    "cost": 4,
+    "faction": "wei",
+    "class": "vanguard",
+    "hp": 1000,
+    "atk": 95,
+    "as": 0.7,
+    "armor": 65,
+    "mr": 45,
+    "range": 1,
+    "manaStart": 40,
+    "manaMax": 100,
+    "skill": {
+      "id": "zhangliao_raid",
+      "name": "威震逍遥津",
+      "type": "mixed",
+      "desc": "瞬移至当前生命最低敌人的相邻空格，造成 392 物理伤害；目标生命低于 25% 时伤害提高 60%；自身获得 350 护盾持续 4 秒。",
+      "params": {
+        "damage": 392,
+        "executeThreshold": 0.25,
+        "executeBonus": 0.6,
+        "shield": 350,
+        "duration": 4
+      },
+      "fixed": [
+        "executeThreshold",
+        "executeBonus",
+        "duration"
+      ]
+    }
+  },
+  {
+    "id": "caocao",
+    "name": "曹操",
+    "cost": 5,
+    "faction": "wei",
+    "class": "strategist",
+    "hp": 1100,
+    "atk": 100,
+    "as": 0.6,
+    "armor": 45,
+    "mr": 55,
+    "range": 2,
+    "manaStart": 60,
+    "manaMax": 140,
+    "skill": {
+      "id": "caocao_domain",
+      "name": "宁我负人",
+      "type": "mixed",
+      "desc": "对敌方全体造成 246 法术伤害，并展开 8 秒领域：敌方全体攻击力降低 15%，己方其他单位造成伤害提高 15%。",
+      "params": {
+        "damage": 246,
+        "duration": 8,
+        "enemyAtkDown": 0.15,
+        "allyDmgUp": 0.15
+      },
+      "fixed": [
+        "duration",
+        "enemyAtkDown",
+        "allyDmgUp"
+      ]
+    }
+  },
+  {
+    "id": "zhangfei",
+    "name": "张飞",
+    "cost": 1,
+    "faction": "shu",
+    "class": "vanguard",
+    "hp": 680,
+    "atk": 50,
+    "as": 0.65,
+    "armor": 55,
+    "mr": 35,
+    "range": 1,
+    "manaStart": 30,
+    "manaMax": 70,
+    "skill": {
+      "id": "zhangfei_bridge",
+      "name": "当阳桥",
+      "type": "mixed",
+      "desc": "对 2 格内所有敌人造成 93 法术伤害并嘲讽 1.5 秒；自身获得 176 护盾持续 3 秒。",
+      "params": {
+        "damage": 93,
+        "radius": 2,
+        "tauntDuration": 1.5,
+        "shield": 176,
+        "shieldDuration": 3
+      },
+      "fixed": [
+        "radius",
+        "tauntDuration",
+        "shieldDuration"
+      ]
+    }
+  },
+  {
+    "id": "liubei",
+    "name": "刘备",
+    "cost": 2,
+    "faction": "shu",
+    "class": "strategist",
+    "hp": 620,
+    "atk": 55,
+    "as": 0.65,
+    "armor": 25,
+    "mr": 40,
+    "range": 2,
+    "manaStart": 40,
+    "manaMax": 90,
+    "skill": {
+      "id": "liubei_benevolence",
+      "name": "仁德",
+      "type": "heal",
+      "desc": "治疗生命百分比最低的 2 名友军 129 点生命，并使其攻击力提高 15%，持续 4 秒。",
+      "params": {
+        "heal": 129,
+        "targets": 2,
+        "atkBonus": 0.15,
+        "duration": 4
+      },
+      "fixed": [
+        "targets",
+        "atkBonus",
+        "duration"
+      ]
+    }
+  },
+  {
+    "id": "huangzhong",
+    "name": "黄忠",
+    "cost": 3,
+    "faction": "shu",
+    "class": "archer",
+    "hp": 700,
+    "atk": 80,
+    "as": 0.8,
+    "armor": 30,
+    "mr": 30,
+    "range": 4,
+    "manaStart": 20,
+    "manaMax": 70,
+    "skill": {
+      "id": "huangzhong_shot",
+      "name": "百步穿杨",
+      "type": "damage",
+      "desc": "对距离最远的敌人造成 319 物理伤害，此伤害必定暴击，暴击伤害恒为 175%。",
+      "params": {
+        "damage": 319,
+        "critMultiplier": 1.75
+      },
+      "fixed": [
+        "critMultiplier"
+      ]
+    }
+  },
+  {
+    "id": "guanyu",
+    "name": "关羽",
+    "cost": 4,
+    "faction": "shu",
+    "class": "vanguard",
+    "hp": 1050,
+    "atk": 100,
+    "as": 0.65,
+    "armor": 60,
+    "mr": 45,
+    "range": 1,
+    "manaStart": 30,
+    "manaMax": 100,
+    "skill": {
+      "id": "guanyu_blade",
+      "name": "青龙偃月",
+      "type": "mixed",
+      "desc": "对 1 格内所有敌人造成 260 物理伤害，目标生命低于 35% 时伤害提高 50%；每命中 1 名敌人获得 80 护盾持续 2 秒（单次上限 320）。",
+      "params": {
+        "damage": 260,
+        "executeThreshold": 0.35,
+        "executeBonus": 0.5,
+        "shieldPerHit": 80,
+        "maxShield": 320,
+        "duration": 2
+      },
+      "fixed": [
+        "executeThreshold",
+        "executeBonus",
+        "maxShield",
+        "duration"
+      ]
+    }
+  },
+  {
+    "id": "zhugeliang",
+    "name": "诸葛亮",
+    "cost": 5,
+    "faction": "shu",
+    "class": "strategist",
+    "hp": 1000,
+    "atk": 85,
+    "as": 0.6,
+    "armor": 30,
+    "mr": 55,
+    "range": 3,
+    "manaStart": 50,
+    "manaMax": 150,
+    "skill": {
+      "id": "zhugeliang_wind",
+      "name": "借东风",
+      "type": "mixed",
+      "desc": "对敌方全体造成 291 法术伤害并使其攻速降低 30%，持续 4 秒；己方全体回复 144 点生命。",
+      "params": {
+        "damage": 291,
+        "asSlow": 0.3,
+        "duration": 4,
+        "heal": 144
+      },
+      "fixed": [
+        "asSlow",
+        "duration"
+      ]
+    }
+  },
+  {
+    "id": "ganning",
+    "name": "甘宁",
+    "cost": 1,
+    "faction": "wu",
+    "class": "archer",
+    "hp": 520,
+    "atk": 58,
+    "as": 0.85,
+    "armor": 25,
+    "mr": 25,
+    "range": 2,
+    "manaStart": 0,
+    "manaMax": 50,
+    "skill": {
+      "id": "ganning_sail",
+      "name": "锦帆",
+      "type": "damage",
+      "desc": "对目标连射 2 次，每次造成 80% 攻击力的物理伤害，并使其护甲降低 15%，持续 3 秒。",
+      "params": {
+        "hits": 2,
+        "ratio": 0.8,
+        "sunder": 0.15,
+        "duration": 3
+      },
+      "fixed": [
+        "hits",
+        "ratio",
+        "sunder",
+        "duration"
+      ]
+    }
+  },
+  {
+    "id": "sunshangxiang",
+    "name": "孙尚香",
+    "cost": 2,
+    "faction": "wu",
+    "class": "archer",
+    "hp": 600,
+    "atk": 68,
+    "as": 0.85,
+    "armor": 25,
+    "mr": 25,
+    "range": 3,
+    "manaStart": 10,
+    "manaMax": 55,
+    "skill": {
+      "id": "sunshangxiang_bow",
+      "name": "枭姬",
+      "type": "damage",
+      "desc": "向目标及相邻敌人射出 3 支箭（主目标 1 支，其余优先攻击相邻敌人，不足则继续攻击主目标），每支造成 132 物理伤害。",
+      "params": {
+        "arrows": 3,
+        "damage": 132
+      },
+      "fixed": [
+        "arrows"
+      ]
+    }
+  },
+  {
+    "id": "huanggai",
+    "name": "黄盖",
+    "cost": 3,
+    "faction": "wu",
+    "class": "vanguard",
+    "hp": 900,
+    "atk": 75,
+    "as": 0.65,
+    "armor": 60,
+    "mr": 40,
+    "range": 1,
+    "manaStart": 30,
+    "manaMax": 90,
+    "skill": {
+      "id": "huanggai_sacrifice",
+      "name": "苦肉",
+      "type": "mixed",
+      "desc": "消耗自身当前生命 15%（至少保留 1 点），对 1 格内所有敌人造成 297 法术伤害并眩晕 1 秒。",
+      "params": {
+        "hpCost": 0.15,
+        "damage": 297,
+        "stunDuration": 1
+      },
+      "fixed": [
+        "hpCost",
+        "stunDuration"
+      ]
+    }
+  },
+  {
+    "id": "zhouyu",
+    "name": "周瑜",
+    "cost": 4,
+    "faction": "wu",
+    "class": "strategist",
+    "hp": 950,
+    "atk": 85,
+    "as": 0.6,
+    "armor": 30,
+    "mr": 50,
+    "range": 3,
+    "manaStart": 30,
+    "manaMax": 110,
+    "skill": {
+      "id": "zhouyu_fire",
+      "name": "火烧赤壁",
+      "type": "damage",
+      "desc": "选择覆盖敌人最多的 3×3 区域，立即造成 192 法术伤害，随后 4 秒内每秒造成 103 法术伤害。",
+      "params": {
+        "damage": 192,
+        "dotDamage": 103,
+        "duration": 4,
+        "size": 3
+      },
+      "fixed": [
+        "duration",
+        "size"
+      ]
+    }
+  },
+  {
+    "id": "luxun",
+    "name": "陆逊",
+    "cost": 5,
+    "faction": "wu",
+    "class": "strategist",
+    "hp": 1050,
+    "atk": 95,
+    "as": 0.6,
+    "armor": 30,
+    "mr": 55,
+    "range": 3,
+    "manaStart": 50,
+    "manaMax": 140,
+    "skill": {
+      "id": "luxun_chain",
+      "name": "火烧连营",
+      "type": "damage",
+      "desc": "对当前目标及其 1 格内所有敌人造成 278 法术伤害，并施加 5 秒灼烧（每秒 92 真实伤害）；灼烧期间该敌人死亡时，灼烧传播给最近 2 名敌人。",
+      "params": {
+        "damage": 278,
+        "burnDps": 92,
+        "duration": 5,
+        "spreadCount": 2
+      },
+      "fixed": [
+        "duration",
+        "spreadCount"
+      ]
+    }
+  },
+  {
+    "id": "gongsunzan",
+    "name": "公孙瓒",
+    "cost": 1,
+    "faction": "qun",
+    "class": "archer",
+    "hp": 520,
+    "atk": 55,
+    "as": 0.82,
+    "armor": 30,
+    "mr": 25,
+    "range": 3,
+    "manaStart": 0,
+    "manaMax": 45,
+    "skill": {
+      "id": "gongsunzan_cavalry",
+      "name": "白马义从",
+      "type": "mixed",
+      "desc": "对目标及相邻 1 名敌人各造成 147 物理伤害，自身攻速提高 20%，持续 4 秒。",
+      "params": {
+        "damage": 147,
+        "extraTargets": 1,
+        "asBonus": 0.2,
+        "duration": 4
+      },
+      "fixed": [
+        "extraTargets",
+        "asBonus",
+        "duration"
+      ]
+    }
+  },
+  {
+    "id": "dongzhuo",
+    "name": "董卓",
+    "cost": 2,
+    "faction": "qun",
+    "class": "vanguard",
+    "hp": 780,
+    "atk": 60,
+    "as": 0.6,
+    "armor": 55,
+    "mr": 40,
+    "range": 1,
+    "manaStart": 20,
+    "manaMax": 80,
+    "skill": {
+      "id": "dongzhuo_tyranny",
+      "name": "暴虐",
+      "type": "shield",
+      "desc": "获得 329 护盾持续 4 秒；护盾存在期间，受到伤害的 33% 转化为自身生命。",
+      "params": {
+        "shield": 329,
+        "duration": 4,
+        "leechRatio": 0.332
+      },
+      "fixed": [
+        "duration",
+        "leechRatio"
+      ]
+    }
+  },
+  {
+    "id": "diaochan",
+    "name": "貂蝉",
+    "cost": 3,
+    "faction": "qun",
+    "class": "strategist",
+    "hp": 650,
+    "atk": 60,
+    "as": 0.65,
+    "armor": 25,
+    "mr": 45,
+    "range": 2,
+    "manaStart": 20,
+    "manaMax": 80,
+    "skill": {
+      "id": "diaochan_sow",
+      "name": "离间",
+      "type": "control",
+      "desc": "使目标眩晕 1.9 秒，并施加 4 秒易伤（+37%）与沉默。",
+      "params": {
+        "stunDuration": 1.86,
+        "vulnerable": 0.368,
+        "silenceDuration": 4
+      },
+      "fixed": [
+        "stunDuration",
+        "vulnerable",
+        "silenceDuration"
+      ]
+    }
+  },
+  {
+    "id": "zhangjiao",
+    "name": "张角",
+    "cost": 4,
+    "faction": "qun",
+    "class": "strategist",
+    "hp": 900,
+    "atk": 85,
+    "as": 0.6,
+    "armor": 25,
+    "mr": 50,
+    "range": 3,
+    "manaStart": 40,
+    "manaMax": 120,
+    "skill": {
+      "id": "zhangjiao_thunder",
+      "name": "黄天当立",
+      "type": "damage",
+      "desc": "对随机 3 名敌人各造成 252 法术伤害；每命中 1 名回复自身 83 生命并使其攻击力降低 18%，持续 3 秒。",
+      "params": {
+        "targets": 3,
+        "damage": 252,
+        "healPerHit": 83,
+        "atkDebuff": 0.18,
+        "debuffDuration": 3
+      },
+      "fixed": [
+        "targets",
+        "atkDebuff",
+        "debuffDuration"
+      ]
+    }
+  },
+  {
+    "id": "lvbu",
+    "name": "吕布",
+    "cost": 5,
+    "faction": "qun",
+    "class": "vanguard",
+    "hp": 1300,
+    "atk": 120,
+    "as": 0.7,
+    "armor": 70,
+    "mr": 50,
+    "range": 1,
+    "manaStart": 50,
+    "manaMax": 130,
+    "skill": {
+      "id": "lvbu_unrivaled",
+      "name": "无双",
+      "type": "damage",
+      "desc": "对 1 格内所有敌人造成 300 物理伤害，并获得 45% 减伤持续 2 秒；每击杀 1 名敌人立即对最近敌人再次释放（最多连锁 5 次）。",
+      "params": {
+        "damage": 300,
+        "dmgReduce": 0.45,
+        "duration": 2,
+        "maxChain": 5
+      },
+      "fixed": [
+        "dmgReduce",
+        "duration",
+        "maxChain"
+      ]
+    }
+  }
+]

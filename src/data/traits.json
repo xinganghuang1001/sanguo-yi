@@ -1,0 +1,196 @@
+[
+  {
+    "id": "wei",
+    "kind": "faction",
+    "name": "军阵",
+    "thresholds": [
+      2,
+      4,
+      5
+    ],
+    "desc": [
+      "战斗开始获得 128 护盾",
+      "战斗开始获得 304 护盾",
+      "战斗开始获得 560 护盾"
+    ],
+    "params": [
+      {
+        "shield": 128
+      },
+      {
+        "shield": 304
+      },
+      {
+        "shield": 560
+      }
+    ]
+  },
+  {
+    "id": "shu",
+    "kind": "faction",
+    "name": "桃园",
+    "thresholds": [
+      2,
+      4,
+      5
+    ],
+    "desc": [
+      "吸血 9%",
+      "吸血 16%",
+      "吸血 25%"
+    ],
+    "params": [
+      {
+        "lifesteal": 0.09
+      },
+      {
+        "lifesteal": 0.16
+      },
+      {
+        "lifesteal": 0.25
+      }
+    ]
+  },
+  {
+    "id": "wu",
+    "kind": "faction",
+    "name": "火攻",
+    "thresholds": [
+      2,
+      4,
+      5
+    ],
+    "desc": [
+      "普攻与技能命中附带 3 秒灼烧，每秒 20 真实伤害",
+      "普攻与技能命中附带 3 秒灼烧，每秒 38 真实伤害",
+      "普攻与技能命中附带 3 秒灼烧，每秒 68 真实伤害"
+    ],
+    "params": [
+      {
+        "burnDps": 20,
+        "burnDuration": 3
+      },
+      {
+        "burnDps": 38,
+        "burnDuration": 3
+      },
+      {
+        "burnDps": 68,
+        "burnDuration": 3
+      }
+    ]
+  },
+  {
+    "id": "qun",
+    "kind": "faction",
+    "name": "乱世",
+    "thresholds": [
+      2,
+      4,
+      5
+    ],
+    "desc": [
+      "暴击率 +20%，暴击伤害 +35%",
+      "暴击率 +45%，暴击伤害 +60%",
+      "暴击率 +70%，暴击伤害 +100%"
+    ],
+    "params": [
+      {
+        "critChance": 0.2,
+        "critDamage": 0.35
+      },
+      {
+        "critChance": 0.45,
+        "critDamage": 0.6
+      },
+      {
+        "critChance": 0.7,
+        "critDamage": 1.0
+      }
+    ]
+  },
+  {
+    "id": "vanguard",
+    "kind": "class",
+    "name": "铁壁",
+    "thresholds": [
+      2,
+      4,
+      6
+    ],
+    "desc": [
+      "生命上限 +12%，护甲 +8",
+      "生命上限 +25%，护甲 +18",
+      "生命上限 +45%，护甲 +30"
+    ],
+    "params": [
+      {
+        "hpPct": 0.12,
+        "armor": 8
+      },
+      {
+        "hpPct": 0.25,
+        "armor": 18
+      },
+      {
+        "hpPct": 0.45,
+        "armor": 30
+      }
+    ]
+  },
+  {
+    "id": "strategist",
+    "kind": "class",
+    "name": "运筹",
+    "thresholds": [
+      2,
+      4,
+      6
+    ],
+    "desc": [
+      "初始法力 +20，技能数值 +10%",
+      "初始法力 +40，技能数值 +20%",
+      "初始法力 +70，技能数值 +35%"
+    ],
+    "params": [
+      {
+        "manaStart": 20,
+        "skillPower": 0.1
+      },
+      {
+        "manaStart": 40,
+        "skillPower": 0.2
+      },
+      {
+        "manaStart": 70,
+        "skillPower": 0.35
+      }
+    ]
+  },
+  {
+    "id": "archer",
+    "kind": "class",
+    "name": "连珠",
+    "thresholds": [
+      2,
+      4,
+      6
+    ],
+    "desc": [
+      "攻速 +18%",
+      "攻速 +32%",
+      "攻速 +58%"
+    ],
+    "params": [
+      {
+        "asPct": 0.18
+      },
+      {
+        "asPct": 0.32
+      },
+      {
+        "asPct": 0.58
+      }
+    ]
+  }
+]

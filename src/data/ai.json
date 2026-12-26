@@ -1,0 +1,9 @@
+[
+  { "id": "ai1", "name": "许昌棋士", "template": "T3" },
+  { "id": "ai2", "name": "洛水书生", "template": "T1" },
+  { "id": "ai3", "name": "江东都督", "template": "T2" },
+  { "id": "ai4", "name": "常山棋圣", "template": "T1" },
+  { "id": "ai5", "name": "荆州棋客", "template": "T2" },
+  { "id": "ai6", "name": "汉中樵夫", "template": "T4" },
+  { "id": "ai7", "name": "蓬莱方士", "template": "T4" }
+]

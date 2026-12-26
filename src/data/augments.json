@@ -1,0 +1,168 @@
+[
+  {
+    "id": "guangjiliang",
+    "name": "广积粮",
+    "rarity": "common",
+    "hook": "economy",
+    "desc": "立即获得 8 金；此后每回合收入额外 +2。",
+    "params": {
+      "gold": 8,
+      "extraIncome": 2
+    }
+  },
+  {
+    "id": "hubaoqi",
+    "name": "虎豹骑",
+    "rarity": "rare",
+    "hook": "static",
+    "desc": "己方猛将攻击力 +20%、攻速 +10%。",
+    "params": {
+      "class": "vanguard",
+      "atkPct": 0.2,
+      "asPct": 0.1
+    }
+  },
+  {
+    "id": "jinnang",
+    "name": "锦囊妙计",
+    "rarity": "rare",
+    "hook": "static",
+    "desc": "己方军师初始法力 +40、技能强度 +20%。",
+    "params": {
+      "class": "strategist",
+      "manaStart": 40,
+      "skillPower": 0.2
+    }
+  },
+  {
+    "id": "baibuchuanyang",
+    "name": "百步穿杨",
+    "rarity": "rare",
+    "hook": "static",
+    "desc": "己方弓弩暴击率 +30%、射程 +1。",
+    "params": {
+      "class": "archer",
+      "critChance": 0.3,
+      "range": 1
+    }
+  },
+  {
+    "id": "xianshou",
+    "name": "先手为上",
+    "rarity": "common",
+    "hook": "combatStart",
+    "desc": "战斗开始时己方全体获得 150 护盾与 25 初始法力。",
+    "params": {
+      "shield": 150,
+      "manaStart": 25
+    }
+  },
+  {
+    "id": "xuezhan",
+    "name": "血战到底",
+    "rarity": "rare",
+    "hook": "static",
+    "desc": "己方单位每损失 10% 生命，攻击力 +4%（最多 +36%）。",
+    "params": {
+      "per10Pct": 0.04,
+      "max": 0.36
+    }
+  },
+  {
+    "id": "bingguishensu",
+    "name": "兵贵神速",
+    "rarity": "common",
+    "hook": "static",
+    "desc": "己方全体攻速 +15%、移动速度 +20%。",
+    "params": {
+      "asPct": 0.15,
+      "moveSpeedPct": 0.2
+    }
+  },
+  {
+    "id": "jingangbuhuai",
+    "name": "金刚不坏",
+    "rarity": "common",
+    "hook": "static",
+    "desc": "己方全体护甲 +20、魔抗 +20、生命上限 +8%。",
+    "params": {
+      "armor": 20,
+      "mr": 20,
+      "hpPct": 0.08
+    }
+  },
+  {
+    "id": "xinghuo",
+    "name": "星火燎原",
+    "rarity": "rare",
+    "hook": "static",
+    "desc": "己方单位普攻额外造成 25 点真实伤害。",
+    "params": {
+      "extraTrueDamage": 25
+    }
+  },
+  {
+    "id": "jixingjun",
+    "name": "急行军",
+    "rarity": "common",
+    "hook": "economy",
+    "desc": "立即获得 8 点经验；此后购买经验费用变为 3 金/次。",
+    "params": {
+      "xp": 8,
+      "xpBuyCost": 3
+    }
+  },
+  {
+    "id": "tianxuan",
+    "name": "天选之人",
+    "rarity": "rare",
+    "hook": "static",
+    "desc": "己方所有羁绊的判定人数 +1（例：2 人羁绊只需 1 名对应武将即可激活）。",
+    "params": {
+      "traitBoost": 1
+    }
+  },
+  {
+    "id": "clone_unit",
+    "name": "复制之策",
+    "rarity": "rare",
+    "hook": "economy",
+    "desc": "立即获得 1 张随机自己已有武将的 1★ 复制卡（计入合成）。",
+    "params": {
+      "copyOwned": 1
+    }
+  },
+  {
+    "id": "bargain",
+    "name": "议价",
+    "rarity": "common",
+    "hook": "economy",
+    "desc": "商店刷新费用永久 -1 金（最低 0），并立即获得 3 金。",
+    "params": {
+      "refreshCostDelta": -1,
+      "gold": 3
+    }
+  },
+  {
+    "id": "sharpshooter",
+    "name": "精准",
+    "rarity": "rare",
+    "hook": "static",
+    "desc": "己方全体暴击率 +10%、暴击伤害 +15%。",
+    "params": {
+      "critChance": 0.1,
+      "critDamage": 0.15
+    }
+  },
+  {
+    "id": "compound",
+    "name": "复利",
+    "rarity": "rare",
+    "hook": "economy",
+    "desc": "利息上限从 5 提高到 7；立即获得 5 金。",
+    "params": {
+      "gold": 5,
+      "interestCap": 7
+    }
+  }
+]

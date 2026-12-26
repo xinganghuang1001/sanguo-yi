@@ -1,0 +1,15 @@
+# 依赖与构建产物
+node_modules/
+dist/
+*.local
+
+# 素材解压产物（由 scripts/unpack-assets.mjs 从 assets-pack/ 解压得到）
+public/assets/pixel/**
+!public/assets/pixel/**/README.md
+!public/assets/pixel/README.md
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
