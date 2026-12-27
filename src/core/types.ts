@@ -158,6 +158,12 @@ export interface BattleEvent {
   dmgType?: DmgType;
   text?: string;
   crit?: boolean;
+  /** 是否为普通攻击造成的伤害（用于回放同步起手/命中特效） */
+  attack?: boolean;
+  /** 持续伤害 / 灼烧 / 额外伤害标记，用于回放过滤重复命中特效 */
+  dot?: boolean;
+  burn?: boolean;
+  extra?: boolean;
   hpAfter?: number;
   shieldAfter?: number;
   manaAfter?: number;

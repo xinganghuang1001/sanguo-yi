@@ -1,8 +1,18 @@
 import { CLASS_NAMES, FACTION_COLORS, FACTION_NAMES, UNIT_MAP } from '../core/content';
-import type { BattleEvent, BattleResult, UnitInstance } from '../core/types';
+import type { BattleEvent, BattleResult, Faction, UnitClass, UnitInstance } from '../core/types';
 import type { UnitLocation } from '../core/shop';
 import { sfx } from './audio';
 import { SCENE_URLS, avatarUrl, drawImageCover, getLoadedImage } from './assets';
+import { BattleFxManager } from './battleFx';
+import {
+  ATTACK_HIT_DELAY,
+  SKILL_FX_COOLDOWN,
+  selectAttackStartFx,
+  selectNormalHitFx,
+  selectSkillCastFx,
+  selectSkillHitFx,
+  type BattleFxRequest,
+} from './battleFxRules';
 
 export const COST_COLORS: Record<number, string> = {
   1: '#9aa7b5',
@@ -409,8 +419,8 @@ interface ReplayUnit {
   star: number;
   team: 0 | 1;
   cost: number;
-  faction: string;
-  cls: string;
+  faction: Faction;
+  cls: UnitClass;
   gx: number; // 网格列 0..7
   gy: number; // 网格行 0..3
   animFromX: number | null;
@@ -488,6 +498,10 @@ export class BattleReplay {
   private paused = false;
   private onFinish: (() => void) | null = null;
   private floatSeq = 0;
+  private fx = new BattleFxManager();
+  private pendingHits: { at: number; ev: BattleEvent; dstUid: number }[] = [];
+  private skillFxAt = new Map<string, number>();
+  private skipping = false;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -532,6 +546,9 @@ export class BattleReplay {
     this.finished = false;
     this.paused = false;
     this.floatSeq = 0;
+    this.pendingHits = [];
+    this.skillFxAt.clear();
+    this.fx.clear();
     this.lastEventT = this.events.length ? this.events[this.events.length - 1].t : 0;
     this.units = battle.initial.map((u) => {
       const def = UNIT_MAP[u.defId];
@@ -575,6 +592,8 @@ export class BattleReplay {
     this.paused = false;
     if (this.raf) cancelAnimationFrame(this.raf);
     this.raf = 0;
+    this.fx.clear();
+    this.pendingHits = [];
   }
 
   setSpeed(speed: 1 | 2): void {
@@ -583,10 +602,14 @@ export class BattleReplay {
 
   skip(): void {
     if (!this.active) return;
+    this.skipping = true;
     while (this.idx < this.events.length) {
       this.applyEvent(this.events[this.idx]);
       this.idx++;
     }
+    this.skipping = false;
+    this.pendingHits = [];
+    this.fx.clear();
     this.time = this.lastEventT;
     this.floatTexts = [];
     for (const u of this.units) {
@@ -605,6 +628,8 @@ export class BattleReplay {
     this.active = false;
     if (this.raf) cancelAnimationFrame(this.raf);
     this.raf = 0;
+    this.pendingHits = [];
+    this.fx.clear();
     const cb = this.onFinish;
     this.onFinish = null;
     if (cb) cb();
@@ -622,15 +647,36 @@ export class BattleReplay {
   };
 
   private update(dt: number): void {
-    this.time += dt * this.speed;
+    const battleDt = dt * this.speed;
+    this.fx.update(battleDt);
+    this.time += battleDt;
     while (this.idx < this.events.length && this.events[this.idx].t <= this.time + 1e-9) {
       this.applyEvent(this.events[this.idx]);
       this.idx++;
     }
+    if (this.pendingHits.length) {
+      const due: { at: number; ev: BattleEvent; dstUid: number }[] = [];
+      const rest: { at: number; ev: BattleEvent; dstUid: number }[] = [];
+      for (const p of this.pendingHits) {
+        if (p.at <= this.time + 1e-9) due.push(p);
+        else rest.push(p);
+      }
+      if (due.length) {
+        this.pendingHits = rest;
+        due.sort((a, b) => a.at - b.at);
+        for (const p of due) {
+          const dst = this.map.get(p.dstUid);
+          if (dst) this.applyHitFeedback(p.ev, dst);
+        }
+      }
+    }
     if (this.floatTexts.length) {
       this.floatTexts = this.floatTexts.filter((f) => this.time - f.born < f.dur);
     }
-    if (this.idx >= this.events.length && this.time >= this.lastEventT + 0.9) {
+    const tailDone = this.time >= this.lastEventT + 0.9;
+    const pendingDone = this.pendingHits.length === 0;
+    const fxDone = !this.fx.hasActive || this.time >= this.lastEventT + 2.0;
+    if (this.idx >= this.events.length && tailDone && pendingDone && fxDone) {
       this.finish();
     }
   }
@@ -658,6 +704,57 @@ export class BattleReplay {
     });
   }
 
+  private spawnFxAt(
+    req: BattleFxRequest,
+    anchor: ReplayUnit,
+    src: ReplayUnit | undefined,
+    dst: ReplayUnit | null
+  ): void {
+    const groundOffset = req.effect === 'fireRing' || req.effect === 'heavyCleave' ? 10 : 0;
+    const x = battleCellCenterX(anchor.gx);
+    const y = battleCellCenterY(anchor.gy) + groundOffset;
+    const flip = !!(src && dst && battleCellCenterX(dst.gx) < battleCellCenterX(src.gx));
+    this.fx.spawn(req, { x, y, flip });
+  }
+
+  private applyHitFeedback(ev: BattleEvent, dst: ReplayUnit): void {
+    dst.flashUntil = this.time + 0.14;
+    if (ev.crit && this.soundEnabled) sfx('crit');
+    const value = ev.value ?? 0;
+    const self = ev.srcUid !== undefined && ev.srcUid === ev.dstUid;
+    const color =
+      ev.dmgType === 'magic' ? '#c9a0ff' : ev.dmgType === 'true' ? '#f2f2f2' : '#ffc266';
+    if (ev.text) {
+      this.pushFloat(dst.uid, `${ev.text} -${value}`, '#ff9d9d', 12, 0.8);
+    } else if (value > 0) {
+      const crit = !!ev.crit;
+      this.pushFloat(
+        dst.uid,
+        `${self ? '-' : ''}${value}${crit ? ' 暴击' : ''}`,
+        color,
+        crit ? 19 : 15
+      );
+    }
+
+    const src = ev.srcUid !== undefined ? this.map.get(ev.srcUid) : undefined;
+    if (ev.attack) {
+      const req = selectNormalHitFx(!!ev.crit);
+      this.spawnFxAt(req, dst, src, dst);
+      return;
+    }
+    if (ev.dot || ev.burn || ev.extra) return;
+    const req = selectSkillHitFx(ev.skillId);
+    if (!req) return;
+    if (req.oncePerCast) {
+      const key = `${ev.srcUid ?? -1}:${ev.skillId ?? ''}`;
+      const last = this.skillFxAt.get(key);
+      if (last !== undefined && this.time - last < SKILL_FX_COOLDOWN) return;
+      this.skillFxAt.set(key, this.time);
+    }
+    const anchor = req.anchor === 'self' ? src ?? dst : dst;
+    this.spawnFxAt(req, anchor, src, dst);
+  }
+
   private applyEvent(ev: BattleEvent): void {
     switch (ev.type) {
       case 'move': {
@@ -676,6 +773,15 @@ export class BattleReplay {
         u.attackUntil = this.time + 0.22;
         u.attackTargetUid = ev.dstUid ?? null;
         if (u.maxMana > 0) u.mana = Math.min(u.maxMana, u.mana + 10);
+        const tgt = ev.dstUid !== undefined ? this.map.get(ev.dstUid) : undefined;
+        if (tgt && !this.skipping) {
+          const req = selectAttackStartFx({ defId: u.defId, cls: u.cls, faction: u.faction });
+          const sx = battleCellCenterX(u.gx);
+          const sy = battleCellCenterY(u.gy);
+          const tx = battleCellCenterX(tgt.gx);
+          const ty = battleCellCenterY(tgt.gy);
+          this.fx.spawn(req, { x: sx, y: sy, toX: tx, toY: ty, flip: tx < sx });
+        }
         if (this.soundEnabled && this.time - this.lastHitSfx >= 0.07) {
           this.lastHitSfx = this.time;
           sfx('hit');
@@ -690,6 +796,8 @@ export class BattleReplay {
         u.castText = ev.text ?? '';
         if (ev.hpAfter !== undefined) u.hp = ev.hpAfter;
         if (ev.shieldAfter !== undefined) u.shield = ev.shieldAfter;
+        const castReq = selectSkillCastFx(ev.skillId);
+        if (castReq && !this.skipping) this.spawnFxAt(castReq, u, u, null);
         if (this.soundEnabled) sfx('cast');
         return;
       }
@@ -699,23 +807,11 @@ export class BattleReplay {
         if (ev.hpAfter !== undefined) dst.hp = ev.hpAfter;
         if (ev.shieldAfter !== undefined) dst.shield = ev.shieldAfter;
         if (ev.manaAfter !== undefined) dst.mana = ev.manaAfter;
-        dst.flashUntil = this.time + 0.14;
-        if (ev.crit && this.soundEnabled) sfx('crit');
-        const value = ev.value ?? 0;
-        const self = ev.srcUid !== undefined && ev.srcUid === ev.dstUid;
-        const color =
-          ev.dmgType === 'magic' ? '#c9a0ff' : ev.dmgType === 'true' ? '#f2f2f2' : '#ffc266';
-        if (ev.text) {
-          this.pushFloat(dst.uid, `${ev.text} -${value}`, '#ff9d9d', 12, 0.8);
-        } else if (value > 0) {
-          const crit = !!ev.crit;
-          this.pushFloat(
-            dst.uid,
-            `${self ? '-' : ''}${value}${crit ? ' 暴击' : ''}`,
-            color,
-            crit ? 19 : 15
-          );
+        if (ev.attack && !this.skipping) {
+          this.pendingHits.push({ at: this.time + ATTACK_HIT_DELAY, ev, dstUid: dst.uid });
+          return;
         }
+        if (!this.skipping) this.applyHitFeedback(ev, dst);
         return;
       }
       case 'heal': {
@@ -815,6 +911,9 @@ export class BattleReplay {
     ctx.textAlign = 'right';
     ctx.fillStyle = 'rgba(235,130,120,0.85)';
     ctx.fillText('对手（右）', BAT_X0 + 8 * BAT_CELL + 7 * BAT_GAP, 20);
+
+    // 地面/背层特效（火环等）绘制在单位下方
+    this.fx.draw(ctx, 'back');
 
     for (const u of this.units) {
       if (!u.alive && this.time - u.diedAt > 0.35) continue;
@@ -952,6 +1051,9 @@ export class BattleReplay {
         ctx.restore();
       }
     }
+
+    // 前景特效（斩击、命中、暴击、投射物等）绘制在单位上方、伤害飘字下方
+    this.fx.draw(ctx, 'front');
 
     // 飘字
     for (const f of this.floatTexts) {
