@@ -316,16 +316,16 @@ var ni=Object.defineProperty;var si=(t,e,n)=>e in t?ni(t,e,{enumerable:!0,config
         </div>
       </aside>
       <section class="center-col">
+        <div class="battle-hud hidden" id="battleHud">
+          <span id="battleTitle" class="battle-title">战斗中</span>
+          <div class="hud-btns">
+            <button class="btn tiny" id="btnSpeed1">1x</button>
+            <button class="btn tiny" id="btnSpeed2">2x</button>
+            <button class="btn tiny" id="btnSkip">跳过</button>
+          </div>
+        </div>
         <div class="board-wrap" id="boardWrap">
           <canvas id="boardCanvas"></canvas>
-          <div class="battle-hud hidden" id="battleHud">
-            <span id="battleTitle" class="battle-title">战斗中</span>
-            <div class="hud-btns">
-              <button class="btn tiny" id="btnSpeed1">1x</button>
-              <button class="btn tiny" id="btnSpeed2">2x</button>
-              <button class="btn tiny" id="btnSkip">跳过</button>
-            </div>
-          </div>
           <div class="toast" id="toast"></div>
         </div>
         <div class="shop-bar">
