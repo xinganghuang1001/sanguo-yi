@@ -114,6 +114,23 @@ export const WEAPON_RARITY_TIER: Record<WeaponRarity, number> = {
   legendary: 5,
 };
 
+/** 武器购买价格（金）：普通 2、精良 3、稀有 4、史诗 5、传说 6 */
+export const WEAPON_PRICES: Record<WeaponRarity, number> = {
+  common: 2,
+  fine: 3,
+  rare: 4,
+  epic: 5,
+  legendary: 6,
+};
+
+/** 每次商店刷新中，单个槽位刷出武器的基础概率（%）；越高越容易占掉武将槽 */
+export const WEAPON_SHOP_CHANCE = 18;
+
+/** 武器槽在商店中的四舍五入价格（按稀有度） */
+export function weaponPrice(rarity: WeaponRarity): number {
+  return WEAPON_PRICES[rarity] ?? WEAPON_PRICES.common;
+}
+
 /** 基础属性取值是否落在设计范围内（供校验与后续配置面板复用） */
 export function isWeaponStatInRange(key: WeaponStatKey, value: number): boolean {
   const range = WEAPON_STAT_RANGES[key];

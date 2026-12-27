@@ -1,8 +1,15 @@
 import './style.css';
 import '@fontsource/fusion-pixel-12px-proportional-sc';
-import { MAX_LEVEL, PREPARE_SECONDS, PREPARE_SECONDS_MAX, PREPARE_SECONDS_MIN, UNIT_LIST, UNIT_MAP } from './core/content';
-import { equipWeaponAt, getWeaponById, unequipWeaponAt } from './core/equipment';
-import { DIFFICULTY_ORDER, DIFFICULTY_PRESETS, normalizeDifficulty } from './core/difficulty';
+import { MAX_LEVEL, PREPARE_SECONDS, PREPARE_SECONDS_MAX, PREPARE_SECONDS_MIN, UNIT_LIST, UNIT_MAP, WEAPON_LIST } from './core/content';
+import {
+  autoEquipWeapons,
+  describeShopSlot,
+  equipWeaponAt,
+  getOwnedWeapons,
+  getWeaponById,
+  idleOwnedWeapons,
+  unequipWeaponAt,
+} from './core/equipment';import { DIFFICULTY_ORDER, DIFFICULTY_PRESETS, normalizeDifficulty } from './core/difficulty';
 import {
   INCOME_PER_ROUND_DEFAULT,
   INCOME_PER_ROUND_MAX,
@@ -42,7 +49,7 @@ import type { Difficulty, GameState, PlayerState, UnitInstance } from './core/ty
 import { BattleReplay, BoardRenderer } from './render/board';
 import { bindKeyboard, BoardInput } from './render/input';
 import { bgm, setSfxEnabled, setSfxVolume, sfx } from './render/audio';
-import { SCENE_URLS, avatarUrl, preloadImages, resultUrl } from './render/assets';
+import { SCENE_URLS, avatarUrl, preloadImages, resultUrl, weaponArtUrl } from './render/assets';
 import {
   DIFFICULTY_HINTS,
   DIFFICULTY_NAMES,
@@ -71,6 +78,7 @@ import {
   traitsPanelHtml,
   unitStatsTooltipHtml,
   upcomingOpponentHtml,
+  weaponBagHtml,
   weaponTooltipHtml,
 } from './render/ui';
 import {
@@ -207,8 +215,14 @@ function boardTooltipHtml(u: UnitInstance): string {
   return html;
 }
 
-/** 商店卡片对应的武将 / 技能信息卡内容（桌面端悬停与手机端长按共用） */
-function shopCardTooltipHtml(defId: string): string {
+/** 商店卡片对应的武将 / 装备信息卡内容（桌面端悬停与手机端长按共用） */
+function shopCardTooltipHtml(slot: string): string {
+  const view = describeShopSlot(slot);
+  if (view.kind === 'weapon') {
+    return weaponTooltipHtml(view.weapon) + `<div class="tt-note tt-hint">售价 ${view.price} 金 · 每件限购 1 次，购买后进入装备背包</div>`;
+  }
+  if (view.kind !== 'unit') return '';
+  const defId = view.defId;
   let html = unitStatsTooltipHtml(defId, 1);
   if (game && game.phase === 'prepare') {
     const hint = starUpHint(game.players[0], defId);
@@ -1108,6 +1122,8 @@ function renderGamePage(): void {
         <h3>战况</h3>
         <ul id="standings" class="standings"></ul>
         <div id="upcomingOpponent"></div>
+        <h3>装备背包</h3>
+        <div id="weaponBag" class="weapon-bag"></div>
         <div class="left-hint">
           <p>操作提示</p>
           <ul>
@@ -1142,6 +1158,7 @@ function renderGamePage(): void {
             <button class="btn" id="btnLock" title="花 1 金锁定：下回合保留当前商店并自动解锁">锁定 1金</button>
             <button class="btn" id="btnDeploy" title="把备战席单位按近战前排 / 远程后排自动上阵">一键上阵</button>
             <button class="btn" id="btnEquip" title="为选中的单位装备或更换武器">装备武器</button>
+            <button class="btn" id="btnEquipAll" title="专属角色优先穿专属武器，其余空闲装备自动分配">智能穿戴</button>
             <button class="btn danger" id="btnSell" disabled>出售选中 <small>S</small></button>
           </div>
         </div>
@@ -1160,9 +1177,14 @@ function renderGamePage(): void {
   const canvas = document.getElementById('boardCanvas') as HTMLCanvasElement;
   boardRenderer = new BoardRenderer(canvas);
   replay = new BattleReplay(canvas);
-  // 预加载像素素材（头像与场景底图），加载完成后重绘准备棋盘
+  // 预加载像素素材（头像、场景底图与武器立绘），加载完成后重绘准备棋盘
   preloadImages(
-    [...UNIT_LIST.map((u) => avatarUrl(u.id)), SCENE_URLS.board, SCENE_URLS.battle],
+    [
+      ...UNIT_LIST.map((u) => avatarUrl(u.id)),
+      ...WEAPON_LIST.map((w) => weaponArtUrl(w.artKey)),
+      SCENE_URLS.board,
+      SCENE_URLS.battle,
+    ],
     () => {
       if (screen === 'game' && game && game.phase === 'prepare') refreshPrepView();
     }
@@ -1227,6 +1249,7 @@ function renderGamePage(): void {
   document.getElementById('btnLock')!.addEventListener('click', onToggleLock);
   document.getElementById('btnDeploy')!.addEventListener('click', onAutoDeploy);
   document.getElementById('btnEquip')!.addEventListener('click', openEquipModal);
+  document.getElementById('btnEquipAll')!.addEventListener('click', onAutoEquipWeapons);
   document.getElementById('btnSpeed1')!.addEventListener('click', () => setBattleSpeed(1));
   document.getElementById('btnSpeed2')!.addEventListener('click', () => setBattleSpeed(2));
   document.getElementById('btnSkip')!.addEventListener('click', onSkipBattle);
@@ -1265,8 +1288,8 @@ function renderGamePage(): void {
     if (!game) return;
     const slot = card.getAttribute('data-slot');
     if (slot === null) return;
-    const defId = game.shop.slots[Number(slot)];
-    if (defId) showTooltip(shopCardTooltipHtml(defId), 0, 0);
+    const value = game.shop.slots[Number(slot)];
+    if (value) showTooltip(shopCardTooltipHtml(value), 0, 0);
   };
   shopEl.addEventListener('click', (e) => {
     if (shopLongPressFired) {
@@ -1311,9 +1334,9 @@ function renderGamePage(): void {
     }
     const slot = card.getAttribute('data-slot');
     if (slot === null) return;
-    const defId = game.shop.slots[Number(slot)];
-    if (defId) {
-      showTooltip(shopCardTooltipHtml(defId), e.clientX, e.clientY);
+    const value = game.shop.slots[Number(slot)];
+    if (value) {
+      showTooltip(shopCardTooltipHtml(value), e.clientX, e.clientY);
     } else hideTooltip();
   });
   shopEl.addEventListener('mousemove', (e) => {
@@ -1376,6 +1399,10 @@ function renderGamePage(): void {
       }
       if (target.closest('[data-unequip-weapon]')) {
         onUnequipWeapon();
+        return;
+      }
+      if (target.closest('[data-auto-equip]')) {
+        onAutoEquipWeapons();
         return;
       }
       const equipCard = target.closest('[data-equip-weapon]');
@@ -1577,6 +1604,8 @@ function updateAll(): void {
   if (tr) tr.innerHTML = traitsPanelHtml(activeUnitDefIds(me));
   const ag = document.getElementById('augmentList');
   if (ag) ag.innerHTML = augmentListHtml(me.augments);
+  const wb = document.getElementById('weaponBag');
+  if (wb) wb.innerHTML = weaponBagHtml(g);
   const sc = document.getElementById('shopCards');
   if (sc) sc.innerHTML = [0, 1, 2, 3, 4].map((i) => shopCardHtml(g, i, false)).join('');
   const shopBar = document.querySelector('.shop-bar');
@@ -1596,10 +1625,24 @@ function updateAll(): void {
   const btnEquip = document.getElementById('btnEquip') as HTMLButtonElement | null;
   if (btnEquip) {
     const equipUnit = selected ? getUnitAt(selected) : null;
-    btnEquip.disabled = !equipUnit || g.phase !== 'prepare';
-    btnEquip.textContent = equipUnit && equipUnit.weaponId ? '更换装备' : '装备武器';
+    const ownedCount = me.ownedWeapons.length;
+    const idleCount = idleOwnedWeapons(me).length;
+    btnEquip.disabled = !equipUnit || g.phase !== 'prepare' || ownedCount === 0;
+    btnEquip.textContent =
+      ownedCount === 0
+        ? '装备武器（先买装备）'
+        : idleCount > 0
+          ? `装备武器(${idleCount})`
+          : equipUnit && equipUnit.weaponId
+            ? '更换装备'
+            : '装备武器';
   }
-  const btnSell = document.getElementById('btnSell') as HTMLButtonElement | null;
+  const btnEquipAll = document.getElementById('btnEquipAll') as HTMLButtonElement | null;
+  if (btnEquipAll) {
+    const idleCount = idleOwnedWeapons(me).length;
+    btnEquipAll.disabled = idleCount === 0 || g.phase !== 'prepare';
+    btnEquipAll.textContent = idleCount > 0 ? `智能穿戴(${idleCount})` : '智能穿戴';
+  }  const btnSell = document.getElementById('btnSell') as HTMLButtonElement | null;
   if (btnSell) {
     const selUnit = selected ? getUnitAt(selected) : null;
     btnSell.innerHTML = selUnit
@@ -1736,7 +1779,8 @@ function renderEquipModal(): void {
   if (!overlay) return;
   const prevGrid = overlay.querySelector('.equip-grid') as HTMLElement | null;
   const scrollTop = prevGrid?.scrollTop ?? 0;
-  overlay.innerHTML = equipmentModalHtml(unit);
+  // 只展示已购买的装备（装备背包）
+  overlay.innerHTML = equipmentModalHtml(unit, getOwnedWeapons(game.players[0]), game);
   const nextGrid = overlay.querySelector('.equip-grid') as HTMLElement | null;
   if (nextGrid && scrollTop > 0) nextGrid.scrollTop = scrollTop;
   overlay.classList.remove('hidden');
@@ -1817,19 +1861,40 @@ function onUnequipWeapon(): void {
   updateAll();
 }
 
+function onAutoEquipWeapons(): void {
+  if (!game) return;
+  const res = autoEquipWeapons(game);
+  if (!res.ok) {
+    toast(res.message);
+    sfx('error');
+    return;
+  }
+  toast(res.message);
+  sfx('click');
+  if (overlayMode === 'equip') renderEquipModal();
+  updateAll();
+}
+
 // ---------- 准备阶段操作 ----------
 
 function onBuySlot(i: number): void {
   if (!game || screen !== 'game' || game.phase !== 'prepare') return;
-  const defId = game.shop.slots[i];
+  const slotValue = game.shop.slots[i];
   const res = buyUnit(game, i);
   if (!res.ok) {
     toast(res.message);
     sfx('error');
     return;
   }
-  if (defId) {
-    recordPurchase(save, defId, 1);
+  if (res.weaponId) {
+    const weapon = getWeaponById(res.weaponId);
+    toast(`已购买 ${weapon?.name ?? '装备'}，可点击「装备武器」给角色装备`);
+    sfx('buy');
+    updateAll();
+    return;
+  }
+  if (slotValue && !slotValue.startsWith('weapon:')) {
+    recordPurchase(save, slotValue, 1);
     if (res.merged) {
       for (const m of res.merged) recordUnitStar(save, m.defId, m.star);
     }

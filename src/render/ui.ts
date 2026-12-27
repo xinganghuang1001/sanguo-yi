@@ -12,19 +12,26 @@ import {
   WEAPON_MAP,
   WEAPON_RARITY_COLORS,
   WEAPON_RARITY_NAMES,
+  weaponPrice,
 } from '../core/content';
 import {
-  getAvailableWeapons,
+  describeShopSlot,
+  findWeaponHolder,
+  getOwnedWeapons,
+  getWeaponById,
   getWeaponOwnerName,
   isExclusiveWeaponFor,
   sortWeaponsForDisplay,
   weaponBaseStatsEntries,
+  weaponShopPrice,
   weaponStatsText,
+  type WeaponStatEntry,
 } from '../core/equipment';
 import { REFRESH_COST, xpNeeded } from '../core/economy';
 import { EVENT_DEFS, EVENT_MAP } from '../core/events';
 import { benchFreeIndex, hasStar3, starUpHint } from '../core/shop';
 import { computeTraits } from '../core/traits';
+import type { UnitLocation } from '../core/shop';
 import type {
   BattleResult,
   Difficulty,
@@ -145,23 +152,32 @@ export function weaponTooltipHtml(weapon: WeaponDef, unitDefId?: string): string
   </div>`;
 }
 
-export function equipmentModalHtml(unit: UnitInstance, weapons: WeaponDef[] = getAvailableWeapons()): string {
+export function equipmentModalHtml(
+  unit: UnitInstance,
+  ownedWeapons: WeaponDef[] = [],
+  state?: GameState
+): string {
   const def = UNIT_MAP[unit.defId];
   if (!def) return '';
   const current = unit.weaponId ? WEAPON_MAP[unit.weaponId] : null;
-  const list = sortWeaponsForDisplay(weapons);
+  const list = sortWeaponsForDisplay(ownedWeapons);
   const cards = list
     .map((w) => {
       const equipped = unit.weaponId === w.id;
       const exclusive = isExclusiveWeaponFor(w, unit.defId);
       const owner = getWeaponOwnerName(w);
+      const holder = state ? findWeaponHolder(state.players[0], w.id, unit.uid) : null;
+      const holderName = holder ? UNIT_MAP[holder.unit.defId]?.name ?? '' : '';
+      const holderTag = holder ? `<span class="equip-holder">${esc(holderName)}</span>` : '';
       const status = equipped
         ? exclusive
           ? '已装备 · 专属生效'
           : '已装备 · 仅基础属性'
-        : exclusive
-          ? '点击装备 · 专属将生效'
-          : '点击装备 · 仅基础属性';
+        : holder
+          ? `装备于 ${holderName} · 点击转移`
+          : exclusive
+            ? '点击装备 · 专属将生效'
+            : '点击装备 · 仅基础属性';
       const art =
         w.artStatus === 'ready'
           ? `<img class="equip-art-img" src="${weaponArtUrl(w.artKey)}" alt="" loading="lazy" draggable="false" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'" />`
@@ -173,7 +189,7 @@ export function equipmentModalHtml(unit: UnitInstance, weapons: WeaponDef[] = ge
           <span class="equip-art">${art}${placeholder}</span>
           <span class="equip-card-info">
             <span class="equip-card-head"><b>${esc(w.name)}</b><span class="equip-rarity">${WEAPON_RARITY_NAMES[w.rarity]}</span></span>
-            <span class="equip-type">${esc(w.type)} · 专属 ${esc(owner)}</span>
+            <span class="equip-type">${esc(w.type)} · 专属 ${esc(owner)} ${holderTag}</span>
             <span class="equip-stats">${esc(weaponStatsText(w))}</span>
             <span class="equip-effect-name">${esc(w.exclusiveEffect.name)}</span>
           </span>
@@ -183,25 +199,71 @@ export function equipmentModalHtml(unit: UnitInstance, weapons: WeaponDef[] = ge
       </button>`;
     })
     .join('');
+  const emptyTip = `<div class="equip-empty">装备背包为空。请在商店购买装备（每件限购 1 次），购买后可在这里装备给任意角色。</div>`;
+  const idleCount = state
+    ? ownedWeapons.filter((w) => !unit.weaponId || w.id !== unit.weaponId).length
+    : ownedWeapons.length;
   return `<div class="modal equip-modal">
     <h2>装备 · ${esc(def.name)}</h2>
-    <p class="modal-sub">任意角色可装备任意武器；仅专属角色装备自己的专属武器时触发专属效果。当前：<b>${current ? esc(current.name) : '未装备'}</b></p>
+    <p class="modal-sub">任意角色可装备任意武器；仅专属角色装备自己的专属武器时触发专属效果。一件武器同时只能由一名角色装备。当前：<b>${current ? esc(current.name) : '未装备'}</b></p>
     <div class="equip-toolbar">
       <span class="equip-unit-tag" style="--fc:${FACTION_COLORS[def.faction] ?? '#888'}">${FACTION_NAMES[def.faction] ?? ''} · ${CLASS_NAMES[def.class] ?? ''} · ${'★'.repeat(unit.star)}</span>
+      ${state && idleCount > 0 ? '<button class="btn tiny" data-auto-equip title="专属角色优先穿专属武器，其余依次分配">智能穿戴</button>' : ''}
       ${current ? '<button class="btn tiny" data-unequip-weapon>卸下当前武器</button>' : ''}
       <button class="btn tiny" data-close-equip>关闭</button>
     </div>
-    <div class="equip-grid">${cards}</div>
-    <div class="equip-foot">武器立绘已接入；缺图时自动回退文字占位。</div>
+    <div class="equip-grid">${cards || emptyTip}</div>
+    <div class="equip-foot">仅显示已购买的装备；点击另一角色正在使用的装备会自动转移到当前角色。</div>
   </div>`;
 }
 
+export function weaponShopCardHtml(weapon: WeaponDef, i: number, state: GameState): string {
+  const me = state.players[0];
+  const owned = me.ownedWeapons.includes(weapon.id);
+  const price = weaponShopPrice(weapon);
+  const poor = me.gold < price;
+  const owner = getWeaponOwnerName(weapon);
+  const rarityColor = WEAPON_RARITY_COLORS[weapon.rarity] ?? '#9aa7b5';
+  let cls = 'weapon ok';
+  let note = '';
+  let noteCls = '';
+  if (owned) {
+    cls = 'weapon disabled';
+    note = '已购买';
+  } else if (poor) {
+    cls = 'weapon poor';
+    note = `差 ${price - me.gold} 金`;
+  } else {
+    note = `专属 ${owner}`;
+    noteCls = 'hint';
+  }
+  const art =
+    weapon.artStatus === 'ready'
+      ? `<img class="card-weapon-art" src="${weaponArtUrl(weapon.artKey)}" alt="" loading="lazy" draggable="false" onerror="this.style.display='none'" />`
+      : '';
+  return `<button class="shop-card ${cls}" data-slot="${i}" style="--cost:${rarityColor};--fc:${rarityColor}">
+    ${art}
+    <span class="card-top"><span class="card-cost">${price}</span><span class="card-faction">${WEAPON_RARITY_NAMES[weapon.rarity]}</span><span class="card-class">装备</span></span>
+    <span class="card-name">${esc(weapon.name)}</span>
+    <span class="card-skill">${esc(weaponStatsText(weapon))}</span>
+    ${note ? `<span class="card-note ${noteCls}">${note}</span>` : ''}
+    <span class="card-key">${i + 1}</span>
+  </button>`;
+}
+
 export function shopCardHtml(state: GameState, i: number, selectedSell: boolean): string {
-  const defId = state.shop.slots[i];
-  if (!defId) {
+  const slot = state.shop.slots[i];
+  if (!slot) {
     return `<div class="shop-card empty"><span class="card-empty">已购</span></div>`;
   }
+  const view = describeShopSlot(slot);
+  if (view.kind === 'weapon') {
+    return weaponShopCardHtml(view.weapon, i, state);
+  }
+  const defId = view.kind === 'unit' ? view.defId : null;
+  if (!defId) return `<div class="shop-card empty"><span class="card-empty">已购</span></div>`;
   const def = UNIT_MAP[defId];
+  if (!def) return `<div class="shop-card empty"><span class="card-empty">已购</span></div>`;
   const me = state.players[0];
   const costColor = COST_COLORS[def.cost] ?? '#9aa7b5';
   const fc = FACTION_COLORS[def.faction] ?? '#888';
@@ -237,8 +299,26 @@ export function shopCardHtml(state: GameState, i: number, selectedSell: boolean)
   </button>`;
 }
 
-export function traitsPanelHtml(unitDefIds: string[]): string {
-  const traits = computeTraits(unitDefIds);
+/** 左侧「装备背包」：展示已购买武器及其穿戴状态 */
+export function weaponBagHtml(state: GameState): string {
+  const me = state.players[0];
+  if (!me.ownedWeapons.length) {
+    return `<div class="bag-empty">尚未购买装备。商店会随机刷出装备，购买后可在此查看并装备给角色。</div>`;
+  }
+  return sortWeaponsForDisplay(getOwnedWeapons(me))
+    .map((w) => {
+      const holder = findWeaponHolder(me, w.id);
+      const holderName = holder ? UNIT_MAP[holder.unit.defId]?.name ?? '' : '';
+      const cls = holder ? 'bag-chip equipped' : 'bag-chip idle';
+      const tag = holder ? `已装备·${holderName}` : '待装备';
+      return `<span class="${cls}" data-bag-weapon="${w.id}" style="--rarity:${WEAPON_RARITY_COLORS[w.rarity]}">
+        <i class="bag-dot"></i><b>${esc(w.name)}</b><small>${tag}</small>
+      </span>`;
+    })
+    .join('');
+}
+
+export function traitsPanelHtml(unitDefIds: string[]): string {  const traits = computeTraits(unitDefIds);
   return traits
     .map((t) => {
       const active = t.tier >= 0;

@@ -89,6 +89,8 @@ export interface WeaponDef {
   rarity: WeaponRarity;
   /** 对应武将费用 1–5，同时决定稀有度档位与排序 */
   tier: number;
+  /** 商店售价（金），按稀有度：普通 2 / 精良 3 / 稀有 4 / 史诗 5 / 传说 6 */
+  price: number;
   baseStats: WeaponBaseStats;
   /** 专属角色 id；只有该角色装备时才触发专属效果 */
   exclusiveUnitId: string;
@@ -113,6 +115,7 @@ export interface UnitInstance {
 }
 
 export interface ShopState {
+  /** 槽位内容：普通武将 id、`weapon:<weaponId>`（装备槽），或 null（已售） */
   slots: (string | null)[];
   /** 锁定商店：下回合保留当前卡牌并自动解锁（锁定花费 1 金） */
   locked?: boolean;
@@ -137,6 +140,8 @@ export interface PlayerState {
   extraIncome: number;
   /** 奇遇事件带来的本局永久增益（战鼓等），进战斗时应用到己方全体 */
   eventBuffs: { atkPct: number; asPct: number };
+  /** 已购买的武器 id（装备背包）；初始为空，每件武器只能购买 1 次 */
+  ownedWeapons: string[];
   board: (UnitInstance | null)[]; // 16 格, index = r * 4 + c
   bench: (UnitInstance | null)[]; // 8 格
   template?: TemplateId;

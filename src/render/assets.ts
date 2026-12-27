@@ -1,37 +1,46 @@
 // 像素美术资源：路径映射与图片缓存（public/assets/pixel/...）
 // 部署在 GitHub Pages 时，素材改由 jsDelivr CDN 加速（GitHub Pages 在部分网络下极慢）；
 // 本地开发/预览仍使用相对路径 './assets/pixel'。
-// CDN 仓库属主从 GitHub Pages 域名（<user>.github.io）推断，源码不写死账号。
+// 注意：
+// 1) 素材文件位于 gh-pages 分支（main 不提交散图），因此不能引用 main 的版本 tag；
+// 2) 使用固定的素材版本 tag（而非可变的 @gh-pages 分支）避免 jsDelivr 长期缓存旧图；
+// 3) 所有 URL 统一追加 ?v=<版本号>，强制浏览器与 CDN 在每次发版后拉取新素材。
 const GH_PAGES_USER = (typeof location !== 'undefined' ? location.hostname || '' : '').split('.')[0];
-const GH_PAGES_PIXEL_CDN = `https://gcore.jsdelivr.net/gh/${GH_PAGES_USER}/sanguo-yi@gh-pages/assets/pixel`;
+const ASSET_VERSION = '1.2.2';
+const ASSET_CDN_TAG = 'v1.2.2-assets';
+const GH_PAGES_PIXEL_CDN = `https://gcore.jsdelivr.net/gh/${GH_PAGES_USER}/sanguo-yi@${ASSET_CDN_TAG}/assets/pixel`;
 const IS_GH_PAGES =
   typeof location !== 'undefined' && /\.github\.io$/i.test(location.hostname || '');
 const BASE = IS_GH_PAGES ? GH_PAGES_PIXEL_CDN : './assets/pixel';
+
+function withVersion(path: string): string {
+  return `${path}${path.includes('?') ? '&' : '?'}v=${ASSET_VERSION}`;
+}
 
 /** 头像扩展名例外表：caocao 为 .png，其余为 .jpg */
 const AVATAR_EXT: Record<string, string> = { caocao: 'png' };
 
 export function avatarUrl(defId: string): string {
   const ext = AVATAR_EXT[defId] ?? 'jpg';
-  return `${BASE}/avatars/${defId}.${ext}`;
+  return withVersion(`${BASE}/avatars/${defId}.${ext}`);
 }
 
 export function emblemUrl(id: string): string {
-  return `${BASE}/emblems/${id}.jpg`;
+  return withVersion(`${BASE}/emblems/${id}.jpg`);
 }
 
 export function cardUrl(id: string): string {
-  return `${BASE}/cards/${id}.jpg`;
+  return withVersion(`${BASE}/cards/${id}.jpg`);
 }
 
 export const SCENE_URLS = {
-  battle: `${BASE}/scenes/battle-bg.jpg`,
-  board: `${BASE}/scenes/board-bg.png`,
-  title: `${BASE}/scenes/title-bg.png`,
+  battle: withVersion(`${BASE}/scenes/battle-bg.jpg`),
+  board: withVersion(`${BASE}/scenes/board-bg.png`),
+  title: withVersion(`${BASE}/scenes/title-bg.png`),
 } as const;
 
 export function resultUrl(kind: 'victory' | 'defeat'): string {
-  return `${BASE}/result/${kind}.png`;
+  return withVersion(`${BASE}/result/${kind}.png`);
 }
 
 /**
@@ -40,15 +49,15 @@ export function resultUrl(kind: 'victory' | 'defeat'): string {
  * 文件不存在时界面自动回退为程序化占位（剪影 + 名字 + 星级），补图后无需改代码即可生效。
  */
 export function portraitUrl(defId: string): string {
-  return `${BASE}/portraits/${defId}.png`;
+  return withVersion(`${BASE}/portraits/${defId}.png`);
 }
 
 /**
- * 武器立绘：约定 public/assets/pixel/weapons/<artKey>.png（推荐 1:1 像素图）。
- * 当前版本 artStatus 均为 pending，界面以文字卡占位；素材到位后把配置改为 ready 即可接入。
+ * 武器立绘：约定 public/assets/pixel/weapons/<artKey>.png（1:1 像素图）。
+ * 20 张立绘已就位（artStatus: "ready"），缺图时界面自动回退文字占位。
  */
 export function weaponArtUrl(artKey: string): string {
-  return `${BASE}/weapons/${artKey}.png`;
+  return withVersion(`${BASE}/weapons/${artKey}.png`);
 }
 
 const cache = new Map<string, HTMLImageElement>();

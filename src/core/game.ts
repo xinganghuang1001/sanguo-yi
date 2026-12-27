@@ -12,7 +12,6 @@ import {
 } from './content';
 import { AI_PLAN, applyAiRound, initAiUnits } from './ai';
 import { getAugmentEconomyGrant } from './augments';
-import { equipDefaultExclusiveWeapon } from './equipment';
 import { simulateBattle } from './combat';
 import {
   DIFFICULTY_PRESETS,
@@ -65,6 +64,7 @@ function makeHuman(): PlayerState {
     xpBuyCost: XP_BUY_COST_DEFAULT,
     extraIncome: 0,
     eventBuffs: { atkPct: 0, asPct: 0 },
+    ownedWeapons: [],
     board: new Array(BOARD_CELLS).fill(null),
     bench: new Array(BENCH_SIZE).fill(null),
     eliminated: false,
@@ -86,6 +86,7 @@ function makeAi(id: number, name: string, template: TemplateId): PlayerState {
     xpBuyCost: XP_BUY_COST_DEFAULT,
     extraIncome: 0,
     eventBuffs: { atkPct: 0, asPct: 0 },
+    ownedWeapons: [],
     board: new Array(BOARD_CELLS).fill(null),
     bench: new Array(BENCH_SIZE).fill(null),
     template,
@@ -104,8 +105,8 @@ function giveUnitToPlayer(state: GameState, defId: string): boolean {
   const def = UNIT_MAP[defId];
   if (!def) return false;
   if ((state.pool[defId] ?? 0) > 0) state.pool[defId] = (state.pool[defId] ?? 0) - 1;
+  // 初始不携带任何武器；装备需从商店购买后手动装备
   const unit: UnitInstance = { uid: state.nextUid++, defId, star: 1 };
-  equipDefaultExclusiveWeapon(unit);
   player.bench[idx] = unit;
   mergeUnits(state, player, defId);
   return true;
@@ -168,7 +169,7 @@ export function createGame(
     finalRank: null,
     finalRound: null,
   };
-  state.shop.slots = drawShopSlots(state.pool, state.players[0].level, state.shopRng);
+  state.shop.slots = drawShopSlots(state.pool, state.players[0].level, state.shopRng, state.players[0]);
   for (const p of state.players) {
     if (!p.isHuman) applyAiRound(p, 1, diff);
   }
@@ -282,7 +283,7 @@ export function applyAugmentToPlayer(state: GameState, augmentId: string): boole
   if (Number(def.params.freeRefresh ?? 0) > 0) {
     state.shop.locked = false;
     returnAllShop(state);
-    state.shop.slots = drawShopSlots(state.pool, human.level, state.shopRng);
+    state.shop.slots = drawShopSlots(state.pool, human.level, state.shopRng, human);
   }
   if (Number(def.params.copyOwned ?? 0) > 0) {
     const owned = [...human.board, ...human.bench]
@@ -533,7 +534,7 @@ export function nextRound(state: GameState): void {
     state.shop.locked = false;
   } else {
     returnAllShop(state);
-    state.shop.slots = drawShopSlots(state.pool, human.level, state.shopRng);
+    state.shop.slots = drawShopSlots(state.pool, human.level, state.shopRng, human);
   }
   for (const p of state.players) {
     if (!p.eliminated && !p.isHuman) applyAiRound(p, state.round, state.difficulty);

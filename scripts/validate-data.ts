@@ -9,6 +9,7 @@ import {
   UNIT_LIST,
   UNIT_MAP,
   WEAPON_LIST,
+  WEAPON_PRICES,
   WEAPON_RARITY_TIER,
   WEAPON_STAT_ORDER,
   WEAPON_STAT_RANGES,
@@ -149,6 +150,18 @@ export function validateData(): string[] {
       }
     }
     if (!w.description) errors.push(`${tag} 缺少 description`);
+    if (typeof w.price !== 'number' || !Number.isFinite(w.price)) {
+      errors.push(`${tag} price 缺失`);
+    } else if (
+      allowedRarities.includes(w.rarity) &&
+      w.price !== WEAPON_PRICES[w.rarity as keyof typeof WEAPON_PRICES]
+    ) {
+      errors.push(
+        `${tag} price=${w.price} 与稀有度 ${w.rarity} 定价 ${
+          WEAPON_PRICES[w.rarity as keyof typeof WEAPON_PRICES]
+        } 不一致`
+      );
+    }
     if (!w.artKey) errors.push(`${tag} 缺少 artKey`);
     else if (artKeys.has(w.artKey)) errors.push(`${tag} artKey 重复: ${w.artKey}`);
     else artKeys.add(w.artKey);

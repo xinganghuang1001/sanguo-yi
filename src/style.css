@@ -1771,6 +1771,95 @@ button {
   pointer-events: none;
 }
 
+/* 商店武器卡：右上角立绘 + 稀有度边框（与武将卡同尺寸） */
+.card-weapon-art {
+  position: absolute;
+  right: 4px;
+  top: 20px;
+  width: 34px;
+  height: 34px;
+  object-fit: cover;
+  image-rendering: pixelated;
+  border: 1px solid rgba(255, 209, 102, 0.4);
+  pointer-events: none;
+}
+
+/* 装备背包（左侧面板） */
+.weapon-bag {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bag-empty {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--dim);
+  padding: 4px 2px;
+}
+
+.bag-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  font-size: 11px;
+  background: #2a2447;
+  border: 2px solid var(--px-ink);
+  box-shadow: 2px 2px 0 var(--px-shadow);
+  cursor: default;
+  min-width: 0;
+}
+
+.bag-chip .bag-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  background: var(--rarity, #9aa7b5);
+  border: 1px solid var(--px-ink);
+}
+
+.bag-chip b {
+  color: #fff8e6;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bag-chip small {
+  margin-left: auto;
+  flex: none;
+  font-size: 10px;
+  color: var(--dim);
+}
+
+.bag-chip.equipped small {
+  color: var(--px-gold);
+}
+
+.shop-card.weapon {
+  border-top-color: var(--cost, #9aa7b5);
+  background:
+    linear-gradient(180deg, rgba(58, 48, 92, 0.95), rgba(34, 27, 58, 0.95));
+}
+
+.shop-card.weapon .card-cost {
+  background: var(--cost, #9aa7b5);
+}
+
+.shop-card.weapon .card-faction {
+  color: var(--cost, #fff);
+}
+
+.shop-card.weapon .card-skill {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #c9bde8;
+}
+
 .trait-icon {
   width: 18px;
   height: 18px;
@@ -4504,6 +4593,26 @@ input {
 .equip-foot code {
   color: var(--gold-bright);
 }
+.equip-empty {
+  grid-column: 1 / -1;
+  padding: 22px 14px;
+  text-align: center;
+  color: var(--dim);
+  font-size: 12px;
+  line-height: 1.7;
+  background: #241f42;
+  border: 2px dashed var(--px-edge);
+}
+.equip-holder {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 0 5px;
+  font-size: 10px;
+  color: var(--px-gold);
+  border: 1px solid var(--px-gold);
+  background: rgba(255, 210, 74, 0.12);
+  vertical-align: 1px;
+}
 
 @media (max-width: 1024px) {
   .equip-modal {
@@ -4529,5 +4638,19 @@ input {
   }
   .equip-toolbar {
     gap: 6px;
+  }
+  .equip-toolbar .btn {
+    flex: 1 1 auto;
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 1024px) {
+  /* 手机端：商店武器卡立绘缩小，避免遮挡文字 */
+  .card-weapon-art {
+    width: 24px;
+    height: 24px;
+    top: 18px;
+    right: 2px;
   }
 }

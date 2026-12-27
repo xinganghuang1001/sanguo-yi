@@ -147,20 +147,24 @@ describe('商店与卡池', () => {
   it('购买：扣金币、进备战席、槽位清空；金币不足/备战席满/满星禁止购买', () => {
     const s = createGame('buy-test');
     const me = s.players[0];
-    const defId = s.shop.slots[0]!;
+    // 首个非武器槽，避免随机刷出装备槽影响武将购买断言
+    const slotIdx = s.shop.slots.findIndex((x) => !!x && !x.startsWith('weapon:'));
+    expect(slotIdx).toBeGreaterThanOrEqual(0);
+    const defId = s.shop.slots[slotIdx]!;
     const cost = UNIT_MAP[defId].cost;
-    const res = buyUnit(s, 0);
+    const res = buyUnit(s, slotIdx);
     expect(res.ok).toBe(true);
     expect(me.gold).toBe(10 - cost);
-    expect(s.shop.slots[0]).toBeNull();
+    expect(s.shop.slots[slotIdx]).toBeNull();
     expect(me.bench.filter(Boolean).length).toBe(1);
     expect(me.bench.find(Boolean)!.defId).toBe(defId);
 
     // 金币不足
     me.gold = 0;
-    const res2 = buyUnit(s, 1);
+    const unitSlot = s.shop.slots.findIndex((x) => !!x && !x.startsWith('weapon:'));
+    const res2 = buyUnit(s, unitSlot >= 0 ? unitSlot : 0);
     expect(res2.ok).toBe(false);
-    expect(res2.message).toContain('金币不足');
+    if (unitSlot >= 0) expect(res2.message).toContain('金币不足');
 
     // 备战席已满
     me.gold = 99;
@@ -169,6 +173,7 @@ describe('商店与卡池', () => {
     for (let i = 0; i < 8; i++) {
       me2.bench[i] = { uid: 100 + i, defId: 'caoren', star: 1 };
     }
+    s2.shop.slots[0] = 'caoren';
     const res3 = buyUnit(s2, 0);
     expect(res3.ok).toBe(false);
     expect(res3.message).toContain('备战席已满');
@@ -181,8 +186,10 @@ describe('商店与卡池', () => {
     const res = refreshShop(s);
     expect(res.ok).toBe(true);
     expect(me.gold).toBe(8);
-    // 上一轮未买的 5 张归还后重抽 5 张，池总量不变
-    expect(poolTotal(s.pool)).toBe(totalBefore);
+    // 上一轮未买的武将归还后重抽；武器槽不占卡池，池总量 = 满池 - 当前武将槽数
+    const fullPool = Object.values(initPool()).reduce((a, b) => a + b, 0);
+    const unitCount = s.shop.slots.filter((x) => x !== null && !x.startsWith('weapon:')).length;
+    expect(poolTotal(s.pool)).toBe(fullPool - unitCount);
     expect(s.shop.slots.every((x) => x !== null)).toBe(true);
 
     me.gold = 1;
@@ -547,10 +554,10 @@ describe('玩法扩展：对手预告 / 锁店 / 一键上阵 / 升星提示', (
     expect(s2.players[0].gold).toBe(goldAfterLock);
   });
 
-  it('一键上阵：近战去前排(c=3)、远程去后排(c=0)，受等级名额限制', () => {
+  it('一键上阵：近战前排中央、远程后排中央，受等级名额限制', () => {
     const s = createGame('deploy-test');
     const me = s.players[0];
-    me.bench[0] = { uid: 1, defId: 'caoren', star: 1 }; // 猛将 range1
+    me.bench[0] = { uid: 1, defId: 'caoren', star: 1 }; // 猛将 range1 高坦度
     me.bench[1] = { uid: 2, defId: 'yuejin', star: 1 }; // 弓弩 range3
     me.bench[2] = { uid: 3, defId: 'zhangfei', star: 1 }; // 猛将 range1
     me.bench[3] = { uid: 4, defId: 'ganning', star: 1 }; // 弓弩 range2（第 4 个，名额 3）
@@ -558,13 +565,19 @@ describe('玩法扩展：对手预告 / 锁店 / 一键上阵 / 升星提示', (
     expect(res.ok).toBe(true);
     expect(res.moved).toBe(3);
     expect(boardUnitCount(me)).toBe(3);
-    expect(me.board[3]!.defId).toBe('caoren'); // 前排 c=3 行 0
-    expect(me.board[7]!.defId).toBe('zhangfei');
-    expect(me.board[0]!.defId).toBe('yuejin'); // 后排 c=0 行 0
+    // 坦度排序：曹仁 > 张飞 → 前排中央 (1,3)/(2,3)
+    expect(me.board[7]!.defId).toBe('caoren'); // 行 1 列 3
+    expect(me.board[11]!.defId).toBe('zhangfei'); // 行 2 列 3
+    // 远程：甘宁（基础属性更高，战力排序优先于乐进）在 (1,0) 或 (2,0) 后排中央
+    const backIdx = [4, 8];
+    const backIds = backIdx.map((i) => me.board[i]?.defId).filter(Boolean);
+    expect(backIds).toContain('ganning');
+    expect(me.board.filter(Boolean).length).toBe(3);
     expect(me.bench.filter(Boolean).length).toBe(1);
     // 名额已满，再调用不上阵
     const res2 = autoDeploy(s);
-    expect(res2.ok).toBe(false);
+    expect(res2.ok).toBe(true);
+    expect(boardUnitCount(me)).toBe(3);
   });
 
   it('同名卡升星提示：按副本数计算还差几张', () => {

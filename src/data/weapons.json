@@ -5,20 +5,34 @@
     "type": "重盾",
     "rarity": "common",
     "tier": 1,
-    "baseStats": { "atk": 4, "armor": 8 },
+    "price": 2,
+    "baseStats": {
+      "atk": 4,
+      "armor": 8
+    },
     "exclusiveUnitId": "caoren",
     "exclusiveEffect": {
       "id": "caoren_bamen_guard",
       "name": "金锁镇守",
-      "trigger": { "event": "onShieldGain", "condition": "装备者为曹仁" },
+      "trigger": {
+        "event": "onShieldGain",
+        "condition": "装备者为曹仁"
+      },
       "desc": "曹仁装备且获得护盾时：护盾值 +20%；护盾存在期间护甲 +15%。",
-      "params": { "shieldPct": 0.2, "armorPct": 0.15 }
+      "params": {
+        "shieldPct": 0.2,
+        "armorPct": 0.15
+      }
     },
     "description": "曹仁专属武器。玄铁八门金锁重盾，兽面盾心嵌紫晶，守御如城门。",
     "lore": "取曹仁据守樊城与八门金锁阵之意，对应技能「据守」。",
     "artKey": "weapon_caoren",
     "artStatus": "ready",
-    "tags": ["专属", "魏", "防御"]
+    "tags": [
+      "专属",
+      "魏",
+      "防御"
+    ]
   },
   {
     "id": "weapon_yuejin",
@@ -26,20 +40,36 @@
     "type": "连弩",
     "rarity": "common",
     "tier": 1,
-    "baseStats": { "atk": 6, "as": 0.02 },
+    "price": 2,
+    "baseStats": {
+      "atk": 6,
+      "as": 0.02
+    },
     "exclusiveUnitId": "yuejin",
     "exclusiveEffect": {
       "id": "yuejin_vanguard_stack",
       "name": "先登连捷",
-      "trigger": { "event": "onSkillHit", "skillId": "yuejin_vanguard", "condition": "装备者为乐进" },
+      "trigger": {
+        "event": "onSkillHit",
+        "skillId": "yuejin_vanguard",
+        "condition": "装备者为乐进"
+      },
       "desc": "乐进装备且「先登」命中时：自身攻速额外 +4%，最多 3 层，持续 4 秒。",
-      "params": { "asPctPerStack": 0.04, "maxStacks": 3, "duration": 4 }
+      "params": {
+        "asPctPerStack": 0.04,
+        "maxStacks": 3,
+        "duration": 4
+      }
     },
     "description": "乐进专属武器。三矢轻弩配朱红箭匣，利于先登陷阵。",
     "lore": "乐进每战先登，以先登陷阵闻名，对应技能「先登」。",
     "artKey": "weapon_yuejin",
     "artStatus": "ready",
-    "tags": ["专属", "魏", "攻速"]
+    "tags": [
+      "专属",
+      "魏",
+      "攻速"
+    ]
   },
   {
     "id": "weapon_zhanghe",
@@ -47,20 +77,35 @@
     "type": "机关弩",
     "rarity": "fine",
     "tier": 2,
-    "baseStats": { "atk": 8, "as": 0.03 },
+    "price": 3,
+    "baseStats": {
+      "atk": 8,
+      "as": 0.03
+    },
     "exclusiveUnitId": "zhanghe",
     "exclusiveEffect": {
       "id": "zhanghe_adapt_followup",
       "name": "巧变连环",
-      "trigger": { "event": "onSkillCastEnd", "skillId": "zhanghe_adapt", "condition": "装备者为张郃" },
+      "trigger": {
+        "event": "onSkillCastEnd",
+        "skillId": "zhanghe_adapt",
+        "condition": "装备者为张郃"
+      },
       "desc": "张郃装备且「巧变」命中后：对目标身后追加 1 次 30% 伤害，破甲由 25% 提高至 30%。",
-      "params": { "sunder": 0.3, "followUpPct": 0.3 }
+      "params": {
+        "sunder": 0.3,
+        "followUpPct": 0.3
+      }
     },
     "description": "张郃专属武器。青铜齿轮机关弩，弩臂可折叠，善于随势变阵。",
     "lore": "张郃以巧变著称，街亭破马谡，对应技能「巧变」。",
     "artKey": "weapon_zhanghe",
     "artStatus": "ready",
-    "tags": ["专属", "魏", "破甲"]
+    "tags": [
+      "专属",
+      "魏",
+      "破甲"
+    ]
   },
   {
     "id": "weapon_zhangliao",
@@ -68,20 +113,38 @@
     "type": "马槊",
     "rarity": "epic",
     "tier": 4,
-    "baseStats": { "atk": 14, "armor": 10 },
+    "price": 5,
+    "baseStats": {
+      "atk": 14,
+      "armor": 10
+    },
     "exclusiveUnitId": "zhangliao",
     "exclusiveEffect": {
       "id": "zhangliao_raid_terror",
       "name": "威震逍遥",
-      "trigger": { "event": "onSkillHit", "skillId": "zhangliao_raid", "condition": "装备者为张辽" },
+      "trigger": {
+        "event": "onSkillHit",
+        "skillId": "zhangliao_raid",
+        "condition": "装备者为张辽"
+      },
       "desc": "张辽装备且「威震逍遥津」命中生命低于 35% 的目标：伤害 +20%；击杀后恐惧周围 1 格敌人 1 秒（恐惧：无法攻击与移动）。",
-      "params": { "lowHpThreshold": 0.35, "lowHpBonus": 0.2, "fearRadius": 1, "fearDuration": 1 }
+      "params": {
+        "lowHpThreshold": 0.35,
+        "lowHpBonus": 0.2,
+        "fearRadius": 1,
+        "fearDuration": 1
+      }
     },
     "description": "张辽专属武器。叶形长刃马槊，暗蓝缠柄，银白长杆，槊身映江东水浪纹。",
     "lore": "张辽逍遥津之战威震江东，对应技能「威震逍遥津」。",
     "artKey": "weapon_zhangliao",
     "artStatus": "ready",
-    "tags": ["专属", "魏", "斩杀", "控制"]
+    "tags": [
+      "专属",
+      "魏",
+      "斩杀",
+      "控制"
+    ]
   },
   {
     "id": "weapon_caocao",
@@ -89,20 +152,36 @@
     "type": "长剑",
     "rarity": "legendary",
     "tier": 5,
-    "baseStats": { "atk": 16, "mr": 10 },
+    "price": 6,
+    "baseStats": {
+      "atk": 16,
+      "mr": 10
+    },
     "exclusiveUnitId": "caocao",
     "exclusiveEffect": {
       "id": "caocao_domain_override",
       "name": "宁我负人·倚天",
-      "trigger": { "event": "onSkillCast", "skillId": "caocao_domain", "condition": "装备者为曹操" },
+      "trigger": {
+        "event": "onSkillCast",
+        "skillId": "caocao_domain",
+        "condition": "装备者为曹操"
+      },
       "desc": "曹操装备且释放「宁我负人」：领域持续时间 +1 秒，领域内友军增伤由 15% 提高至 20%。",
-      "params": { "durationBonus": 1, "allyDmgUp": 0.2 }
+      "params": {
+        "durationBonus": 1,
+        "allyDmgUp": 0.2
+      }
     },
     "description": "曹操专属武器。黑金七星长剑，剑格嵌七颗星石，玄紫流光。",
     "lore": "演义中曹操自佩倚天剑，青釭剑令夏侯恩佩之，对应技能「宁我负人」。",
     "artKey": "weapon_caocao",
     "artStatus": "ready",
-    "tags": ["专属", "魏", "领域", "增伤"]
+    "tags": [
+      "专属",
+      "魏",
+      "领域",
+      "增伤"
+    ]
   },
   {
     "id": "weapon_zhangfei",
@@ -110,20 +189,36 @@
     "type": "长矛",
     "rarity": "common",
     "tier": 1,
-    "baseStats": { "atk": 6, "hp": 30 },
+    "price": 2,
+    "baseStats": {
+      "atk": 6,
+      "hp": 30
+    },
     "exclusiveUnitId": "zhangfei",
     "exclusiveEffect": {
       "id": "zhangfei_bridge_roar",
       "name": "当阳断喝",
-      "trigger": { "event": "onSkillCastEnd", "skillId": "zhangfei_bridge", "condition": "装备者为张飞" },
+      "trigger": {
+        "event": "onSkillCastEnd",
+        "skillId": "zhangfei_bridge",
+        "condition": "装备者为张飞"
+      },
       "desc": "张飞装备且释放「当阳桥」：嘲讽 +0.3 秒，被嘲讽敌人攻击 -10%，持续 2 秒。",
-      "params": { "tauntBonus": 0.3, "atkDown": 0.1, "atkDownDuration": 2 }
+      "params": {
+        "tauntBonus": 0.3,
+        "atkDown": 0.1,
+        "atkDownDuration": 2
+      }
     },
     "description": "张飞专属武器。丈八蛇矛，蛇形弯刃，黑铁红缨。",
     "lore": "张飞据当阳桥喝退曹军，演义明确其兵器为丈八蛇矛，对应技能「当阳桥」。",
     "artKey": "weapon_zhangfei",
     "artStatus": "ready",
-    "tags": ["专属", "蜀", "嘲讽"]
+    "tags": [
+      "专属",
+      "蜀",
+      "嘲讽"
+    ]
   },
   {
     "id": "weapon_liubei",
@@ -131,20 +226,36 @@
     "type": "双剑",
     "rarity": "fine",
     "tier": 2,
-    "baseStats": { "atk": 8, "mr": 6 },
+    "price": 3,
+    "baseStats": {
+      "atk": 8,
+      "mr": 6
+    },
     "exclusiveUnitId": "liubei",
     "exclusiveEffect": {
       "id": "liubei_benevolence_gift",
       "name": "仁德广施",
-      "trigger": { "event": "onSkillCastEnd", "skillId": "liubei_benevolence", "condition": "装备者为刘备" },
+      "trigger": {
+        "event": "onSkillCastEnd",
+        "skillId": "liubei_benevolence",
+        "condition": "装备者为刘备"
+      },
       "desc": "刘备装备且释放「仁德」：额外治疗 1 名友军，受治疗者攻击加成由 15% 提高至 20%。",
-      "params": { "extraTargets": 1, "atkBonus": 0.2 }
+      "params": {
+        "extraTargets": 1,
+        "atkBonus": 0.2
+      }
     },
     "description": "刘备专属武器。一长一短双股剑，白玉剑柄，赤金云纹。",
     "lore": "刘备以仁德著称，演义开篇明确其兵器为双股剑，对应技能「仁德」。",
     "artKey": "weapon_liubei",
     "artStatus": "ready",
-    "tags": ["专属", "蜀", "治疗", "辅助"]
+    "tags": [
+      "专属",
+      "蜀",
+      "治疗",
+      "辅助"
+    ]
   },
   {
     "id": "weapon_huangzhong",
@@ -152,20 +263,37 @@
     "type": "长弓",
     "rarity": "rare",
     "tier": 3,
-    "baseStats": { "atk": 12, "as": 0.03 },
+    "price": 4,
+    "baseStats": {
+      "atk": 12,
+      "as": 0.03
+    },
     "exclusiveUnitId": "huangzhong",
     "exclusiveEffect": {
       "id": "huangzhong_shot_aim",
       "name": "百步穿杨",
-      "trigger": { "event": "onSkillCast", "skillId": "huangzhong_shot", "condition": "装备者为黄忠" },
+      "trigger": {
+        "event": "onSkillCast",
+        "skillId": "huangzhong_shot",
+        "condition": "装备者为黄忠"
+      },
       "desc": "黄忠装备且释放「百步穿杨」：暴击伤害由 175% 提高至 190%；目标距离不小于 4 格时伤害 +20%。",
-      "params": { "critMultiplier": 1.9, "farThreshold": 4, "farBonus": 0.2 }
+      "params": {
+        "critMultiplier": 1.9,
+        "farThreshold": 4,
+        "farBonus": 0.2
+      }
     },
     "description": "黄忠专属武器。满月长弓，金色箭囊，白羽准星纹。",
     "lore": "黄忠善射，有百步穿杨之能，定军山斩夏侯渊，对应技能「百步穿杨」。",
     "artKey": "weapon_huangzhong",
     "artStatus": "ready",
-    "tags": ["专属", "蜀", "暴击", "远程"]
+    "tags": [
+      "专属",
+      "蜀",
+      "暴击",
+      "远程"
+    ]
   },
   {
     "id": "weapon_guanyu",
@@ -173,20 +301,36 @@
     "type": "长刀",
     "rarity": "epic",
     "tier": 4,
-    "baseStats": { "atk": 16, "hp": 50 },
+    "price": 5,
+    "baseStats": {
+      "atk": 16,
+      "hp": 50
+    },
     "exclusiveUnitId": "guanyu",
     "exclusiveEffect": {
       "id": "guanyu_blade_crescent",
       "name": "青龙斩将",
-      "trigger": { "event": "onSkillCast", "skillId": "guanyu_blade", "condition": "装备者为关羽" },
+      "trigger": {
+        "event": "onSkillCast",
+        "skillId": "guanyu_blade",
+        "condition": "装备者为关羽"
+      },
       "desc": "关羽装备且释放「青龙偃月」：斩杀阈值由 35% 提高至 40%；每命中 1 名敌人护盾 +20。",
-      "params": { "executeThreshold": 0.4, "shieldPerHitBonus": 20 }
+      "params": {
+        "executeThreshold": 0.4,
+        "shieldPerHitBonus": 20
+      }
     },
     "description": "关羽专属武器。青龙吞口长柄大刀，绿袍色流苏，青龙鳞纹。",
     "lore": "演义明确关羽兵器为青龙偃月刀，对应技能「青龙偃月」。",
     "artKey": "weapon_guanyu",
     "artStatus": "ready",
-    "tags": ["专属", "蜀", "斩杀", "护盾"]
+    "tags": [
+      "专属",
+      "蜀",
+      "斩杀",
+      "护盾"
+    ]
   },
   {
     "id": "weapon_zhugeliang",
@@ -194,20 +338,37 @@
     "type": "羽扇",
     "rarity": "legendary",
     "tier": 5,
-    "baseStats": { "atk": 14, "mr": 12 },
+    "price": 6,
+    "baseStats": {
+      "atk": 14,
+      "mr": 12
+    },
     "exclusiveUnitId": "zhugeliang",
     "exclusiveEffect": {
       "id": "zhugeliang_wind_blessing",
       "name": "东风庇佑",
-      "trigger": { "event": "onSkillCastEnd", "skillId": "zhugeliang_wind", "condition": "装备者为诸葛亮" },
+      "trigger": {
+        "event": "onSkillCastEnd",
+        "skillId": "zhugeliang_wind",
+        "condition": "装备者为诸葛亮"
+      },
       "desc": "诸葛亮装备且释放「借东风」：敌方攻速额外 -5%；己方全体获得「东风庇佑」，3 秒内减伤 10%。",
-      "params": { "asSlowBonus": 0.05, "dmgReduce": 0.1, "duration": 3 }
+      "params": {
+        "asSlowBonus": 0.05,
+        "dmgReduce": 0.1,
+        "duration": 3
+      }
     },
     "description": "诸葛亮专属武器。白鹤羽扇，八卦扇骨，东风卷云纹。",
     "lore": "诸葛亮羽扇纶巾，借东风、布八阵图，对应技能「借东风」。",
     "artKey": "weapon_zhugeliang",
     "artStatus": "ready",
-    "tags": ["专属", "蜀", "减伤", "辅助"]
+    "tags": [
+      "专属",
+      "蜀",
+      "减伤",
+      "辅助"
+    ]
   },
   {
     "id": "weapon_ganning",
@@ -215,20 +376,35 @@
     "type": "短弓",
     "rarity": "common",
     "tier": 1,
-    "baseStats": { "atk": 6, "as": 0.02 },
+    "price": 2,
+    "baseStats": {
+      "atk": 6,
+      "as": 0.02
+    },
     "exclusiveUnitId": "ganning",
     "exclusiveEffect": {
       "id": "ganning_sail_volley",
       "name": "锦帆连珠",
-      "trigger": { "event": "onSkillCast", "skillId": "ganning_sail", "condition": "装备者为甘宁" },
+      "trigger": {
+        "event": "onSkillCast",
+        "skillId": "ganning_sail",
+        "condition": "装备者为甘宁"
+      },
       "desc": "甘宁装备且释放「锦帆」：连射次数 +1。",
-      "params": { "hitsBonus": 1 }
+      "params": {
+        "hitsBonus": 1
+      }
     },
     "description": "甘宁专属武器。锦帆短弓，锦缎弓衣，铜铃垂饰，江浪纹。",
     "lore": "甘宁号「锦帆贼」，腰悬铜铃，善射，对应技能「锦帆」。",
     "artKey": "weapon_ganning",
     "artStatus": "ready",
-    "tags": ["专属", "吴", "连射", "破甲"]
+    "tags": [
+      "专属",
+      "吴",
+      "连射",
+      "破甲"
+    ]
   },
   {
     "id": "weapon_sunshangxiang",
@@ -236,20 +412,35 @@
     "type": "短弓",
     "rarity": "fine",
     "tier": 2,
-    "baseStats": { "atk": 8, "as": 0.03 },
+    "price": 3,
+    "baseStats": {
+      "atk": 8,
+      "as": 0.03
+    },
     "exclusiveUnitId": "sunshangxiang",
     "exclusiveEffect": {
       "id": "sunshangxiang_bow_volley",
       "name": "枭姬连珠",
-      "trigger": { "event": "onSkillCast", "skillId": "sunshangxiang_bow", "condition": "装备者为孙尚香" },
+      "trigger": {
+        "event": "onSkillCast",
+        "skillId": "sunshangxiang_bow",
+        "condition": "装备者为孙尚香"
+      },
       "desc": "孙尚香装备且释放「枭姬」：额外射出 1 支箭；命中不同目标时该箭伤害 +5%。",
-      "params": { "arrowsBonus": 1, "differentTargetBonus": 0.05 }
+      "params": {
+        "arrowsBonus": 1,
+        "differentTargetBonus": 0.05
+      }
     },
     "description": "孙尚香专属武器。虎纹连珠短弓，红缨箭袋，赤金轻巧。",
     "lore": "孙夫人尚香巾帼好武，侍女皆佩刀，对应技能「枭姬」。",
     "artKey": "weapon_sunshangxiang",
     "artStatus": "ready",
-    "tags": ["专属", "吴", "连射"]
+    "tags": [
+      "专属",
+      "吴",
+      "连射"
+    ]
   },
   {
     "id": "weapon_huanggai",
@@ -257,20 +448,38 @@
     "type": "铁鞭",
     "rarity": "rare",
     "tier": 3,
-    "baseStats": { "atk": 10, "hp": 50 },
+    "price": 4,
+    "baseStats": {
+      "atk": 10,
+      "hp": 50
+    },
     "exclusiveUnitId": "huanggai",
     "exclusiveEffect": {
       "id": "huanggai_sacrifice_feint",
       "name": "诈降",
-      "trigger": { "event": "onSkillCastEnd", "skillId": "huanggai_sacrifice", "condition": "装备者为黄盖" },
+      "trigger": {
+        "event": "onSkillCastEnd",
+        "skillId": "huanggai_sacrifice",
+        "condition": "装备者为黄盖"
+      },
       "desc": "黄盖装备且释放「苦肉」：生命消耗由 15% 降低至 12%，眩晕 +0.2 秒，并获得「诈降」：2 秒内减伤 15%。",
-      "params": { "hpCost": 0.12, "stunBonus": 0.2, "dmgReduce": 0.15, "duration": 2 }
+      "params": {
+        "hpCost": 0.12,
+        "stunBonus": 0.2,
+        "dmgReduce": 0.15,
+        "duration": 2
+      }
     },
     "description": "黄盖专属武器。焦黑铁鞭，赤焰裂纹，缠布旧伤，暗红火星。",
     "lore": "黄盖行苦肉计、诈降曹操，火烧赤壁，对应技能「苦肉」。",
     "artKey": "weapon_huanggai",
     "artStatus": "ready",
-    "tags": ["专属", "吴", "减伤", "控制"]
+    "tags": [
+      "专属",
+      "吴",
+      "减伤",
+      "控制"
+    ]
   },
   {
     "id": "weapon_zhouyu",
@@ -278,20 +487,34 @@
     "type": "长剑",
     "rarity": "epic",
     "tier": 4,
-    "baseStats": { "atk": 12, "mr": 10 },
+    "price": 5,
+    "baseStats": {
+      "atk": 12,
+      "mr": 10
+    },
     "exclusiveUnitId": "zhouyu",
     "exclusiveEffect": {
       "id": "zhouyu_fire_redcliff",
       "name": "赤壁烈焰",
-      "trigger": { "event": "onSkillCast", "skillId": "zhouyu_fire", "condition": "装备者为周瑜" },
+      "trigger": {
+        "event": "onSkillCast",
+        "skillId": "zhouyu_fire",
+        "condition": "装备者为周瑜"
+      },
       "desc": "周瑜装备且释放「火烧赤壁」：持续时间 +1 秒。",
-      "params": { "durationBonus": 1 }
+      "params": {
+        "durationBonus": 1
+      }
     },
     "description": "周瑜专属武器。赤焰长剑，琴弦纹剑脊，火凤纹，赤金。",
     "lore": "周瑜火烧赤壁，通音律，有「曲有误，周郎顾」之典，对应技能「火烧赤壁」。",
     "artKey": "weapon_zhouyu",
     "artStatus": "ready",
-    "tags": ["专属", "吴", "持续伤害"]
+    "tags": [
+      "专属",
+      "吴",
+      "持续伤害"
+    ]
   },
   {
     "id": "weapon_luxun",
@@ -299,20 +522,35 @@
     "type": "羽扇",
     "rarity": "legendary",
     "tier": 5,
-    "baseStats": { "atk": 14, "hp": 70 },
+    "price": 6,
+    "baseStats": {
+      "atk": 14,
+      "hp": 70
+    },
     "exclusiveUnitId": "luxun",
     "exclusiveEffect": {
       "id": "luxun_chain_spread",
       "name": "连营焚天",
-      "trigger": { "event": "onSkillCast", "skillId": "luxun_chain", "condition": "装备者为陆逊" },
+      "trigger": {
+        "event": "onSkillCast",
+        "skillId": "luxun_chain",
+        "condition": "装备者为陆逊"
+      },
       "desc": "陆逊装备且释放「火烧连营」：灼烧传播目标由 2 名提高至 3 名。",
-      "params": { "spreadCount": 3 }
+      "params": {
+        "spreadCount": 3
+      }
     },
     "description": "陆逊专属武器。白羽火纹扇，连营火线，书卷流苏，赤白。",
     "lore": "陆逊火烧连营，大破蜀军，对应技能「火烧连营」。",
     "artKey": "weapon_luxun",
     "artStatus": "ready",
-    "tags": ["专属", "吴", "灼烧", "传播"]
+    "tags": [
+      "专属",
+      "吴",
+      "灼烧",
+      "传播"
+    ]
   },
   {
     "id": "weapon_gongsunzan",
@@ -320,20 +558,36 @@
     "type": "长弓",
     "rarity": "common",
     "tier": 1,
-    "baseStats": { "atk": 6, "armor": 4 },
+    "price": 2,
+    "baseStats": {
+      "atk": 6,
+      "armor": 4
+    },
     "exclusiveUnitId": "gongsunzan",
     "exclusiveEffect": {
       "id": "gongsunzan_cavalry_white",
       "name": "白马义从",
-      "trigger": { "event": "onSkillCast", "skillId": "gongsunzan_cavalry", "condition": "装备者为公孙瓒" },
+      "trigger": {
+        "event": "onSkillCast",
+        "skillId": "gongsunzan_cavalry",
+        "condition": "装备者为公孙瓒"
+      },
       "desc": "公孙瓒装备且释放「白马义从」：额外攻击 1 名敌人，攻速加成持续时间由 4 秒延长至 5 秒。",
-      "params": { "extraTargetsBonus": 1, "duration": 5 }
+      "params": {
+        "extraTargetsBonus": 1,
+        "duration": 5
+      }
     },
     "description": "公孙瓒专属武器。白马鬃长弓，银白弓身，白马徽记。",
     "lore": "公孙瓒号「白马将军」，麾下白马义从，对应技能「白马义从」。",
     "artKey": "weapon_gongsunzan",
     "artStatus": "ready",
-    "tags": ["专属", "群", "多目标", "攻速"]
+    "tags": [
+      "专属",
+      "群",
+      "多目标",
+      "攻速"
+    ]
   },
   {
     "id": "weapon_dongzhuo",
@@ -341,20 +595,36 @@
     "type": "巨刀",
     "rarity": "fine",
     "tier": 2,
-    "baseStats": { "atk": 8, "hp": 50 },
+    "price": 3,
+    "baseStats": {
+      "atk": 8,
+      "hp": 50
+    },
     "exclusiveUnitId": "dongzhuo",
     "exclusiveEffect": {
       "id": "dongzhuo_tyranny_feast",
       "name": "暴虐无道",
-      "trigger": { "event": "onSkillCast", "skillId": "dongzhuo_tyranny", "condition": "装备者为董卓" },
+      "trigger": {
+        "event": "onSkillCast",
+        "skillId": "dongzhuo_tyranny",
+        "condition": "装备者为董卓"
+      },
       "desc": "董卓装备且释放「暴虐」：护盾 +10%，护盾期间吸血由 33% 提高至 38%。",
-      "params": { "shieldPct": 0.1, "leechRatio": 0.38 }
+      "params": {
+        "shieldPct": 0.1,
+        "leechRatio": 0.38
+      }
     },
     "description": "董卓专属武器。饕餮巨刀，暗红血纹，厚重吞口，黑金。",
     "lore": "董卓残暴专权，筑郿坞自固，对应技能「暴虐」。",
     "artKey": "weapon_dongzhuo",
     "artStatus": "ready",
-    "tags": ["专属", "群", "护盾", "吸血"]
+    "tags": [
+      "专属",
+      "群",
+      "护盾",
+      "吸血"
+    ]
   },
   {
     "id": "weapon_diaochan",
@@ -362,20 +632,37 @@
     "type": "折扇",
     "rarity": "rare",
     "tier": 3,
-    "baseStats": { "atk": 8, "mr": 8 },
+    "price": 4,
+    "baseStats": {
+      "atk": 8,
+      "mr": 8
+    },
     "exclusiveUnitId": "diaochan",
     "exclusiveEffect": {
       "id": "diaochan_sow_chain",
       "name": "连环离间",
-      "trigger": { "event": "onSkillCastEnd", "skillId": "diaochan_sow", "condition": "装备者为貂蝉" },
+      "trigger": {
+        "event": "onSkillCastEnd",
+        "skillId": "diaochan_sow",
+        "condition": "装备者为貂蝉"
+      },
       "desc": "貂蝉装备且释放「离间」：眩晕 +0.15 秒，易伤 +2.5%；目标沉默期间受到伤害 +5%。",
-      "params": { "stunBonus": 0.15, "vulnerableBonus": 0.025, "silenceDamageBonus": 0.05 }
+      "params": {
+        "stunBonus": 0.15,
+        "vulnerableBonus": 0.025,
+        "silenceDamageBonus": 0.05
+      }
     },
     "description": "貂蝉专属武器。绯红折扇，闭月牡丹，银月纹，红银柔光。",
     "lore": "貂蝉有闭月之貌，行连环计离间董卓与吕布，对应技能「离间」。",
     "artKey": "weapon_diaochan",
     "artStatus": "ready",
-    "tags": ["专属", "群", "控制", "增伤"]
+    "tags": [
+      "专属",
+      "群",
+      "控制",
+      "增伤"
+    ]
   },
   {
     "id": "weapon_zhangjiao",
@@ -383,20 +670,36 @@
     "type": "长杖",
     "rarity": "epic",
     "tier": 4,
-    "baseStats": { "atk": 12, "mr": 10 },
+    "price": 5,
+    "baseStats": {
+      "atk": 12,
+      "mr": 10
+    },
     "exclusiveUnitId": "zhangjiao",
     "exclusiveEffect": {
       "id": "zhangjiao_thunder_yellow",
       "name": "黄天雷罚",
-      "trigger": { "event": "onSkillCast", "skillId": "zhangjiao_thunder", "condition": "装备者为张角" },
+      "trigger": {
+        "event": "onSkillCast",
+        "skillId": "zhangjiao_thunder",
+        "condition": "装备者为张角"
+      },
       "desc": "张角装备且释放「黄天当立」：额外命中 1 名敌人，每命中回复生命 +10%。",
-      "params": { "targetsBonus": 1, "healPct": 0.1 }
+      "params": {
+        "targetsBonus": 1,
+        "healPct": 0.1
+      }
     },
     "description": "张角专属武器。九节木杖，黄符飘带，雷纹，土黄微光。",
     "lore": "张角得太平要术，以「黄天当立」起黄巾，对应技能「黄天当立」。",
     "artKey": "weapon_zhangjiao",
     "artStatus": "ready",
-    "tags": ["专属", "群", "多目标", "回复"]
+    "tags": [
+      "专属",
+      "群",
+      "多目标",
+      "回复"
+    ]
   },
   {
     "id": "weapon_lvbu",
@@ -404,19 +707,35 @@
     "type": "长戟",
     "rarity": "legendary",
     "tier": 5,
-    "baseStats": { "atk": 18, "hp": 90 },
+    "price": 6,
+    "baseStats": {
+      "atk": 18,
+      "hp": 90
+    },
     "exclusiveUnitId": "lvbu",
     "exclusiveEffect": {
       "id": "lvbu_unrivaled_halberd",
       "name": "无双画戟",
-      "trigger": { "event": "onKill", "skillId": "lvbu_unrivaled", "condition": "装备者为吕布" },
+      "trigger": {
+        "event": "onKill",
+        "skillId": "lvbu_unrivaled",
+        "condition": "装备者为吕布"
+      },
       "desc": "吕布装备且释放「无双」：连锁上限由 5 次提高至 6 次，每次击杀回复 10% 最大生命。",
-      "params": { "maxChainBonus": 1, "healMaxHpPct": 0.1 }
+      "params": {
+        "maxChainBonus": 1,
+        "healMaxHpPct": 0.1
+      }
     },
     "description": "吕布专属武器。双月刃方天画戟，兽面吞口，赤红长缨，暗金霸气。",
     "lore": "演义明确吕布兵器为方天画戟，有「无双」之勇，对应技能「无双」。",
     "artKey": "weapon_lvbu",
     "artStatus": "ready",
-    "tags": ["专属", "群", "连锁", "回复"]
+    "tags": [
+      "专属",
+      "群",
+      "连锁",
+      "回复"
+    ]
   }
 ]

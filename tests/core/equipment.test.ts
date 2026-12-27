@@ -10,10 +10,11 @@ import {
 import { effectiveArmor } from '../../src/core/effects';
 import {
   applyWeaponBaseStats,
+  autoEquipWeapons,
   equipWeaponAt,
   equipWeaponOnUnit,
   getAvailableWeapons,
-  getExclusiveWeaponIdForUnit,
+  getOwnedWeapons,
   getWeaponById,
   unequipWeaponAt,
 } from '../../src/core/equipment';
@@ -22,7 +23,7 @@ import {
   createGame,
   pickOpening,
 } from '../../src/core/game';
-import { buyUnit, mergeUnits } from '../../src/core/shop';
+import { autoDeploy, buyUnit, drawShopSlots, mergeUnits } from '../../src/core/shop';
 import type { UnitInstance } from '../../src/core/types';
 import { hasWeaponEffectHandler, modifyWeaponSkillParams } from '../../src/core/weaponEffects';
 
@@ -59,10 +60,17 @@ describe('装备系统：配置与状态', () => {
     }
   });
 
-  it('任意角色可装备任意武器，并可卸下；战斗中只允许准备阶段操作', () => {
+  it('只能装备已购买的武器，并可卸下；战斗中只允许准备阶段操作', () => {
     const state = createGame('equip-state', 'normal', 10, 0);
     state.players[0].board[0] = { uid: 9001, defId: 'liubei', star: 1 };
 
+    // 未购买时不允许装备
+    const denied = equipWeaponAt(state, { zone: 'board', index: 0 }, 'weapon_lvbu');
+    expect(denied.ok).toBe(false);
+    expect(denied.message).toContain('尚未购买');
+
+    // 购买后进入装备背包，才可装备
+    state.players[0].ownedWeapons.push('weapon_lvbu');
     const ok = equipWeaponAt(state, { zone: 'board', index: 0 }, 'weapon_lvbu');
     expect(ok.ok).toBe(true);
     expect(state.players[0].board[0]?.weaponId).toBe('weapon_lvbu');
@@ -72,8 +80,30 @@ describe('装备系统：配置与状态', () => {
     expect(state.players[0].board[0]?.weaponId).toBeNull();
 
     state.phase = 'battle';
-    const locked = equipWeaponAt(state, { zone: 'board', index: 0 }, 'weapon_liubei');
+    const locked = equipWeaponAt(state, { zone: 'board', index: 0 }, 'weapon_lvbu');
     expect(locked.ok).toBe(false);
+  });
+
+  it('同一件武器同时只能被一名角色装备，转移时自动从原持有者卸下', () => {
+    const state = createGame('equip-unique', 'normal', 10, 0);
+    const me = state.players[0];
+    me.ownedWeapons.push('weapon_lvbu');
+    me.board[0] = { uid: 1, defId: 'liubei', star: 1 };
+    me.board[1] = { uid: 2, defId: 'guanyu', star: 1 };
+    expect(equipWeaponAt(state, { zone: 'board', index: 0 }, 'weapon_lvbu').ok).toBe(true);
+    expect(me.board[0]?.weaponId).toBe('weapon_lvbu');
+    expect(equipWeaponAt(state, { zone: 'board', index: 1 }, 'weapon_lvbu').ok).toBe(true);
+    expect(me.board[1]?.weaponId).toBe('weapon_lvbu');
+    expect(me.board[0]?.weaponId).toBeNull();
+  });
+
+  it('装备背包只包含已购买武器；未购买的武器不会出现', () => {
+    const state = createGame('equip-owned', 'normal', 10, 0);
+    const me = state.players[0];
+    expect(getOwnedWeapons(me)).toEqual([]);
+    me.ownedWeapons.push('weapon_liubei', 'weapon_guanyu');
+    const owned = getOwnedWeapons(me).map((w) => w.id).sort();
+    expect(owned).toEqual(['weapon_guanyu', 'weapon_liubei']);
   });
 
   it('装备校验未知武器；空 id 视为卸下', () => {
@@ -85,25 +115,136 @@ describe('装备系统：配置与状态', () => {
     expect(unit.weaponId).toBeNull();
   });
 
-  it('新获得的玩家单位和 AI 上阵单位默认装备自己的专属武器', () => {
-    const state = createGame('auto-equip', 'normal', 10, 0);
+  it('玩家与 AI 初始均不装备、不自动获得武器', () => {
+    const state = createGame('no-auto-equip', 'normal', 10, 0);
     state.openingChoices = [{ kind: 'unit', id: 'liubei' }];
     expect(pickOpening(state, 0)).toBe(true);
-    expect(state.players[0].bench[0]?.weaponId).toBe('weapon_liubei');
+    expect(state.players[0].bench[0]?.weaponId).toBeUndefined();
+    expect(state.players[0].ownedWeapons).toEqual([]);
 
     state.players[0].bench.fill(null);
     state.players[0].gold = 10;
     state.shop.slots[0] = 'zhanghe';
     const bought = buyUnit(state, 0);
     expect(bought.ok).toBe(true);
-    expect(state.players[0].bench[0]?.weaponId).toBe('weapon_zhanghe');
+    expect(state.players[0].bench[0]?.weaponId).toBeUndefined();
+    expect(state.players[0].ownedWeapons).toEqual([]);
 
-    const ai = state.players[1];
-    const deployed = ai.board.filter((u): u is UnitInstance => !!u);
-    expect(deployed.length).toBeGreaterThan(0);
-    for (const u of deployed) {
-      expect(u.weaponId).toBe(getExclusiveWeaponIdForUnit(u.defId));
+    for (const p of state.players) {
+      expect(p.ownedWeapons).toEqual([]);
+      for (const u of [...p.board, ...p.bench]) {
+        if (u) expect(u.weaponId ?? null).toBeNull();
+      }
     }
+  });
+
+  it('武器槽按概率出现在商店；购买扣金币、进入背包且每件限购 1 次', () => {
+    const state = createGame('weapon-shop', 'normal', 10, 0);
+    const me = state.players[0];
+    me.gold = 50;
+    // 定向验证：在任意槽位放入武器槽
+    const price = WEAPON_MAP['weapon_lvbu'].price;
+    expect(price).toBe(6);
+    state.shop.slots[2] = 'weapon:weapon_lvbu';
+    const res = buyUnit(state, 2);
+    expect(res.ok).toBe(true);
+    expect(res.weaponId).toBe('weapon_lvbu');
+    expect(me.gold).toBe(50 - 6);
+    expect(me.ownedWeapons).toContain('weapon_lvbu');
+    expect(state.shop.slots[2]).toBeNull();
+    expect(me.bench.filter(Boolean).length).toBe(0);
+
+    // 已购买：再次放入同武器槽也不能重复购买
+    state.shop.slots[3] = 'weapon:weapon_lvbu';
+    const res2 = buyUnit(state, 3);
+    expect(res2.ok).toBe(false);
+    expect(res2.message).toContain('限购');
+  });
+
+  it('武器价格按稀有度：普通 2 / 精良 3 / 稀有 4 / 史诗 5 / 传说 6', () => {
+    for (const w of WEAPON_LIST) {
+      const expected = w.price ?? 0;
+      expect(expected).toBeGreaterThanOrEqual(2);
+      expect(expected).toBeLessThanOrEqual(6);
+      expect(expected).toBe(WEAPON_MAP[w.id].price);
+    }
+    expect(WEAPON_LIST.find((w) => w.rarity === 'common')?.price).toBe(2);
+    expect(WEAPON_LIST.find((w) => w.rarity === 'fine')?.price).toBe(3);
+    expect(WEAPON_LIST.find((w) => w.rarity === 'rare')?.price).toBe(4);
+    expect(WEAPON_LIST.find((w) => w.rarity === 'epic')?.price).toBe(5);
+    expect(WEAPON_LIST.find((w) => w.rarity === 'legendary')?.price).toBe(6);
+  });
+
+  it('武器槽概率抽取：多次刷新会出现武器槽且不会刷出已购买的武器', () => {
+    const state = createGame('weapon-roll', 'normal', 10, 0);
+    const me = state.players[0];
+    me.gold = 999;
+    let weaponSeen = 0;
+    for (let i = 0; i < 60; i++) {
+      state.shop.locked = false;
+      const slots = drawShopSlots(state.pool, 8, state.shopRng, me);
+      for (const s of slots) if (s && s.startsWith('weapon:')) weaponSeen++;
+    }
+    expect(weaponSeen).toBeGreaterThan(0);
+    // 已购买武器不再刷出
+    me.ownedWeapons = WEAPON_LIST.slice(0, 19).map((w) => w.id);
+    for (let i = 0; i < 40; i++) {
+      const slots = drawShopSlots(state.pool, 8, state.shopRng, me);
+      for (const s of slots) {
+        if (s && s.startsWith('weapon:')) expect(s).toBe('weapon:' + WEAPON_LIST[19].id);
+      }
+    }
+  });
+
+  it('智能穿戴：专属角色优先穿专属武器，剩余空闲装备依次分配，武器不重复归属', () => {
+    const state = createGame('auto-equip-weapons', 'normal', 10, 0);
+    const me = state.players[0];
+    me.ownedWeapons = ['weapon_liubei', 'weapon_guanyu', 'weapon_lvbu'];
+    me.board.fill(null);
+    me.bench.fill(null);
+    me.board[0] = { uid: 1, defId: 'caoren', star: 1 };
+    me.board[1] = { uid: 2, defId: 'liubei', star: 1 };
+    me.board[2] = { uid: 3, defId: 'guanyu', star: 1 };
+    const res = autoEquipWeapons(state);
+    expect(res.ok).toBe(true);
+    expect(res.count).toBe(3);
+    // 专属优先：刘备 / 关羽拿到自己的专属武器
+    expect(me.board[1]?.weaponId).toBe('weapon_liubei');
+    expect(me.board[2]?.weaponId).toBe('weapon_guanyu');
+    // 剩余空闲武器 lvbu 给没有武器的曹仁
+    expect(me.board[0]?.weaponId).toBe('weapon_lvbu');
+    // 每件武器只出现一次
+    const equipped = [...me.board, ...me.bench].filter(Boolean).map((u) => u!.weaponId).filter(Boolean);
+    expect(new Set(equipped).size).toBe(equipped.length);
+  });
+
+  it('智能上阵：优先高星高费单位，猛将居中前排、远程居中后排，未上阵单位回到备战席', () => {
+    const state = createGame('auto-deploy-smart', 'normal', 10, 0);
+    const me = state.players[0];
+    me.level = 4;
+    me.board.fill(null);
+    me.bench.fill(null);
+    me.bench[0] = { uid: 1, defId: 'caoren', star: 1 };
+    me.bench[1] = { uid: 2, defId: 'lvbu', star: 2 };
+    me.bench[2] = { uid: 3, defId: 'zhangfei', star: 1 };
+    me.bench[3] = { uid: 4, defId: 'sunshangxiang', star: 1 };
+    me.bench[4] = { uid: 5, defId: 'huangzhong', star: 1 };
+    me.bench[5] = { uid: 6, defId: 'ganning', star: 1 };
+    const res = autoDeploy(state);
+    expect(res.ok).toBe(true);
+    expect(res.moved).toBe(4);
+    // 高星吕布必上阵，且位于前排中央区域（c=3）
+    const deployed = me.board.filter(Boolean);
+    expect(deployed.some((u) => u!.defId === 'lvbu' && u!.star === 2)).toBe(true);
+    for (const u of deployed) {
+      const idx = me.board.indexOf(u);
+      const col = idx % 4;
+      const def = UNIT_MAP[u!.defId];
+      if (def.range <= 1) expect(col).toBeGreaterThanOrEqual(2);
+      else expect(col).toBeLessThanOrEqual(1);
+    }
+    // 剩余 2 人回到备战席
+    expect(me.bench.filter(Boolean).length).toBe(2);
   });
 
   it('buildCombatTeam 透传武器 id', () => {

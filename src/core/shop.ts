@@ -1,8 +1,25 @@
-import { BOARD_CELLS, MAX_LEVEL, POOL_BY_COST, SHOP_ODDS, UNIT_LIST, UNIT_MAP } from './content';
+import {
+  BOARD_CELLS,
+  MAX_LEVEL,
+  POOL_BY_COST,
+  SHOP_ODDS,
+  UNIT_LIST,
+  UNIT_MAP,
+  WEAPON_LIST,
+  WEAPON_MAP,
+} from './content';
 import { applyXp, REFRESH_COST, XP_BUY_AMOUNT } from './economy';
-import { equipDefaultExclusiveWeapon } from './equipment';
+import {
+  buyWeaponFromSlot,
+  isWeaponSlot,
+  weaponIdFromSlot,
+  weaponShopPrice,
+} from './equipment';
 import type { Rng } from './rng';
 import type { GameState, PlayerState, UnitInstance } from './types';
+
+/** 每个商店槽位刷出武器的基础概率（0–1）；其余为武将槽 */
+export const WEAPON_SLOT_CHANCE = 0.18;
 
 export interface ActionResult {
   ok: boolean;
@@ -12,6 +29,8 @@ export interface ActionResult {
 export interface BuyResult extends ActionResult {
   merged?: { defId: string; star: number }[];
   uid?: number;
+  /** 购买的是武器槽时返回武器 id */
+  weaponId?: string;
 }
 
 export interface SellResult extends ActionResult {
@@ -36,15 +55,28 @@ export function initPool(): Record<string, number> {
   return pool;
 }
 
-/** 抽取 5 个商店槽位（会直接扣减卡池） */
+/** 抽取 5 个商店槽位（武将槽会直接扣减卡池；武器槽占武将槽，不扣卡池） */
 export function drawShopSlots(
   pool: Record<string, number>,
   level: number,
-  rng: Rng
+  rng: Rng,
+  player?: PlayerState
 ): (string | null)[] {
   const odds = SHOP_ODDS[level] ?? SHOP_ODDS[8] ?? [15, 22, 30, 23, 10];
   const slots: (string | null)[] = [];
+  const owned = new Set(player?.ownedWeapons ?? []);
+  // 仅在传入玩家时启用武器槽（旧测试/纯卡池调用保持纯武将抽取）
+  const remainingWeapons = player ? WEAPON_LIST.filter((w) => !owned.has(w.id)) : [];
+  const chosenWeapons = new Set<string>();
   for (let i = 0; i < 5; i++) {
+    // 武器槽：按概率占用当前槽位的武将名额；同一轮刷新不重复出同一件武器
+    const weaponCandidates = remainingWeapons.filter((w) => !chosenWeapons.has(w.id));
+    if (weaponCandidates.length > 0 && rng.next() < WEAPON_SLOT_CHANCE) {
+      const weapon = rng.pick(weaponCandidates);
+      chosenWeapons.add(weapon.id);
+      slots.push(`weapon:${weapon.id}`);
+      continue;
+    }
     const tiers: { cost: number; weight: number }[] = [];
     for (let cost = 1; cost <= 5; cost++) {
       const weight = odds[cost - 1] ?? 0;
@@ -86,12 +118,12 @@ export function drawShopSlots(
   return slots;
 }
 
-export function returnOneToPool(state: GameState, defId: string | null): void {
-  if (!defId) return;
-  const def = UNIT_MAP[defId];
+export function returnOneToPool(state: GameState, slot: string | null): void {
+  if (!slot || isWeaponSlot(slot)) return;
+  const def = UNIT_MAP[slot];
   if (!def) return;
   const cap = POOL_BY_COST[def.cost] ?? 0;
-  state.pool[defId] = Math.min(cap, (state.pool[defId] ?? 0) + 1);
+  state.pool[def.id] = Math.min(cap, (state.pool[def.id] ?? 0) + 1);
 }
 
 /** 将商店未购买的卡归还卡池并清空槽位 */
@@ -171,8 +203,27 @@ export function mergeUnits(
 
 export function buyUnit(state: GameState, slotIndex: number): BuyResult {
   const player = state.players[0];
-  const defId = state.shop.slots[slotIndex];
-  if (!defId) return { ok: false, message: '空槽位' };
+  const slot = state.shop.slots[slotIndex];
+  if (!slot) return { ok: false, message: '空槽位' };
+  // 武器槽：走装备购买流程，进入装备背包而不是武将备战席
+  if (isWeaponSlot(slot)) {
+    const wid = weaponIdFromSlot(slot);
+    const weapon = wid ? WEAPON_MAP[wid] : null;
+    if (weapon) {
+      const price = weaponShopPrice(weapon);
+      if (player.ownedWeapons.includes(weapon.id)) {
+        return { ok: false, message: '该装备已购买（每件限购 1 次）' };
+      }
+      if (player.gold < price) {
+        return { ok: false, message: `金币不足（差 ${price - player.gold}）` };
+      }
+      const res = buyWeaponFromSlot(state, slotIndex);
+      if (!res.ok) return { ok: false, message: res.message };
+      return { ok: true, weaponId: weapon.id };
+    }
+    return { ok: false, message: '未知装备' };
+  }
+  const defId = slot;
   const def = UNIT_MAP[defId];
   if (!def) return { ok: false, message: '未知武将' };
   if (hasStar3(player, defId)) return { ok: false, message: '该武将已满星' };
@@ -182,8 +233,8 @@ export function buyUnit(state: GameState, slotIndex: number): BuyResult {
   const benchIdx = benchFreeIndex(player);
   if (benchIdx < 0) return { ok: false, message: '备战席已满' };
   player.gold -= def.cost;
+  // 初始不装备任何武器：装备必须先在商店购买
   const unit: UnitInstance = { uid: state.nextUid++, defId, star: 1 };
-  equipDefaultExclusiveWeapon(unit);
   player.bench[benchIdx] = unit;
   state.shop.slots[slotIndex] = null;
   const merged = mergeUnits(state, player, defId);
@@ -199,7 +250,7 @@ export function refreshShop(state: GameState): ActionResult {
   if (cost > 0) player.gold -= cost;
   state.shop.locked = false;
   returnAllShop(state);
-  state.shop.slots = drawShopSlots(state.pool, player.level, state.shopRng);
+  state.shop.slots = drawShopSlots(state.pool, player.level, state.shopRng, player);
   return { ok: true };
 }
 
@@ -216,44 +267,104 @@ export function toggleShopLock(state: GameState): ActionResult {
   return { ok: true, message: '已锁定：下回合保留当前商店（自动解锁）' };
 }
 
-/** 一键上阵：按近战前排 / 远程后排补位，直到名额或备战席用尽 */
+/**
+ * 智能一键上阵：
+ * 1. 从场上 + 备战席的全部单位中，按综合战力（星级 > 费用 > 攻防属性）择优选出前 N 名（N = 上阵名额）；
+ * 2. 按职业与射程站到最优位置：
+ *    - 猛将（近战）站前排 c=3，最肉的居中（1,3）/（2,3），其余向两侧展开；
+ *    - 远程（军师/弓弩）站后排 c=0，主力输出居中（1,0）/（2,0），其余向两侧展开；
+ *    - 前排满员后向 c=2 / 后排 c=1 溢出；
+ * 3. 未入选的单位按原顺序回到备战席空位，不丢失任何单位。
+ */
 export function autoDeploy(state: GameState): ActionResult & { moved?: number } {
   const player = state.players[0];
-  const frontOrder = [3, 7, 11, 15, 2, 6, 10, 14, 1, 5, 9, 13, 0, 4, 8, 12];
-  const backOrder = [0, 4, 8, 12, 1, 5, 9, 13, 2, 6, 10, 14, 3, 7, 11, 15];
-  let moved = 0;
-  for (let pass = 0; pass < 8; pass++) {
-    if (boardUnitCount(player) >= player.level) break;
-    let benchIdx = -1;
-    for (let i = 0; i < player.bench.length; i++) {
-      if (player.bench[i]) {
-        benchIdx = i;
-        break;
-      }
-    }
-    if (benchIdx < 0) break;
-    const unit = player.bench[benchIdx]!;
-    const def = UNIT_MAP[unit.defId];
-    const order = def && def.range <= 1 ? frontOrder : backOrder;
-    let target = -1;
-    for (const idx of order) {
-      if (!player.board[idx]) {
-        target = idx;
-        break;
-      }
-    }
-    if (target < 0) break;
-    player.board[target] = unit;
-    player.bench[benchIdx] = null;
-    moved++;
+  type Entry = { unit: UnitInstance; defId: string; power: number };
+  const entries: Entry[] = [];
+  const seen = new Set<number>();
+  for (const u of [...player.board, ...player.bench]) {
+    if (!u || seen.has(u.uid)) continue;
+    seen.add(u.uid);
+    const def = UNIT_MAP[u.defId];
+    if (!def) continue;
+    const power = u.star * 1000 + def.cost * 100 + def.atk * 2 + def.hp / 10 + def.armor + def.mr;
+    entries.push({ unit: u, defId: u.defId, power });
   }
-  if (moved === 0) {
-    return {
-      ok: false,
-      message: boardUnitCount(player) >= player.level ? '上阵名额已满或备战席为空' : '没有可上阵的单位',
-    };
-  }
-  return { ok: true, moved, message: `已上阵 ${moved} 名单位` };
+  if (entries.length === 0) return { ok: false, message: '没有可上阵的单位' };
+
+  entries.sort((a, b) => b.power - a.power || a.defId.localeCompare(b.defId) || a.unit.uid - b.unit.uid);
+  const chosen = entries.slice(0, player.level);
+  const benched = entries.slice(player.level);
+
+  const vanguardSlots: [number, number][] = [
+    [1, 3], [2, 3], [0, 3], [3, 3],
+    [1, 2], [2, 2], [0, 2], [3, 2],
+  ];
+  const rangedSlots: [number, number][] = [
+    [1, 0], [2, 0], [0, 0], [3, 0],
+    [1, 1], [2, 1], [0, 1], [3, 1],
+  ];
+
+  const vanguards = chosen.filter((e) => UNIT_MAP[e.defId].range <= 1);
+  const ranged = chosen.filter((e) => UNIT_MAP[e.defId].range > 1);
+  // 猛将：更肉、更偏前排的站阵型中心；输出型猛将放侧翼
+  vanguards.sort((a, b) => {
+    const da = UNIT_MAP[a.defId];
+    const db = UNIT_MAP[b.defId];
+    const ta = da.hp + da.armor * 8 + da.mr * 5;
+    const tb = db.hp + db.armor * 8 + db.mr * 5;
+    return tb - ta || b.power - a.power || a.defId.localeCompare(b.defId);
+  });
+  // 远程：射程更远/输出更高的占后排中心主位
+  ranged.sort((a, b) => {
+    const da = UNIT_MAP[a.defId];
+    const db = UNIT_MAP[b.defId];
+    const ra = da.range * 100 + da.atk + (da.class === 'archer' ? 20 : 0);
+    const rb = db.range * 100 + db.atk + (db.class === 'archer' ? 20 : 0);
+    return rb - ra || b.power - a.power || a.defId.localeCompare(b.defId);
+  });
+
+  const nextBoard: (UnitInstance | null)[] = new Array(BOARD_CELLS).fill(null);
+  const place = (list: Entry[], slots: [number, number][]): void => {
+    let si = 0;
+    for (const e of list) {
+      while (si < slots.length && nextBoard[slots[si][0] * 4 + slots[si][1]] !== null) si++;
+      if (si >= slots.length) {
+        // 槽位溢出：找任意空位
+        const free = nextBoard.findIndex((x) => x === null);
+        if (free >= 0) nextBoard[free] = e.unit;
+        continue;
+      }
+      const [r, c] = slots[si++];
+      nextBoard[r * 4 + c] = e.unit;
+    }
+  };
+  place(vanguards, vanguardSlots);
+  place(ranged, rangedSlots);
+
+  // 未入选单位 + 入选但溢出（理论上不会）统一回到备战席；保持棋盘与备战席单位总数不变
+  const placedUids = new Set<number>();
+  for (const u of nextBoard) if (u) placedUids.add(u.uid);
+  const nextBench: (UnitInstance | null)[] = new Array(player.bench.length).fill(null);
+  const leftovers = entries.map((e) => e.unit).filter((u) => !placedUids.has(u.uid));
+  leftovers.forEach((u, i) => {
+    if (i < nextBench.length) nextBench[i] = u;
+  });
+  void benched;
+
+  const beforeKey = player.board.map((u) => (u ? `${u.uid}:${player.board.indexOf(u)}` : '')).join('|');
+  player.board = nextBoard;
+  player.bench = nextBench;
+  const placedCount = nextBoard.filter((u) => !!u).length;
+  if (placedCount === 0) return { ok: false, message: '没有可上阵的单位' };
+  const afterKey = player.board.map((u) => (u ? `${u.uid}:${player.board.indexOf(u)}` : '')).join('|');
+  return {
+    ok: true,
+    moved: placedCount,
+    message:
+      beforeKey === afterKey
+        ? `当前阵容已是最优站位（${placedCount} 人）`
+        : `已上阵 ${placedCount} 名单位（按职业与坦度最优站位）`,
+  };
 }
 
 /** 同名卡升星提示：再买几张可升 2★ / 3★（无该武将时返回 null） */
