@@ -3888,3 +3888,18 @@ input {
     grid-template-columns: 1fr;
   }
 }
+
+/* 触摸端信息卡：点击/长按触发的 tooltip 固定在底部展示（桌面悬停 tooltip 不受影响） */
+.tooltip.touch {
+  left: 50% !important;
+  top: auto !important;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  width: min(340px, calc(100vw - 16px));
+  max-height: 52vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  pointer-events: auto;
+  z-index: 999;
+  box-shadow: 4px 4px 0 var(--px-shadow);
+}

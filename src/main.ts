@@ -146,7 +146,15 @@ function showTooltip(html: string, x: number, y: number): void {
     return;
   }
   tt.innerHTML = html;
+  const touch = lastPointerType === 'touch';
+  tt.classList.toggle('touch', touch);
   tt.classList.remove('hidden');
+  if (touch) {
+    // 触摸端：固定在屏幕底部展示，由 CSS .tooltip.touch 控制位置，点任意处关闭
+    tt.style.left = '';
+    tt.style.top = '';
+    return;
+  }
   const rect = tt.getBoundingClientRect();
   let left = x + 16;
   let top = y + 16;
@@ -159,6 +167,7 @@ function showTooltip(html: string, x: number, y: number): void {
 function positionTooltip(x: number, y: number): void {
   const tt = document.getElementById('tooltip');
   if (!tt || tt.classList.contains('hidden')) return;
+  if (tt.classList.contains('touch')) return;
   const rect = tt.getBoundingClientRect();
   let left = x + 16;
   let top = y + 16;
@@ -177,6 +186,16 @@ function boardTooltipHtml(u: UnitInstance): string {
   let html = unitStatsTooltipHtml(u.defId, u.star);
   if (game) {
     const hint = starUpHint(game.players[0], u.defId);
+    if (hint) html += `<div class="tt-note tt-hint">${esc(hint)}</div>`;
+  }
+  return html;
+}
+
+/** 商店卡片对应的武将 / 技能信息卡内容（桌面端悬停与手机端长按共用） */
+function shopCardTooltipHtml(defId: string): string {
+  let html = unitStatsTooltipHtml(defId, 1);
+  if (game && game.phase === 'prepare') {
+    const hint = starUpHint(game.players[0], defId);
     if (hint) html += `<div class="tt-note tt-hint">${esc(hint)}</div>`;
   }
   return html;
@@ -872,6 +891,12 @@ function renderGamePage(): void {
     onSelect: (loc) => {
       selected = loc;
       updateAll();
+      // 触摸端：点选棋盘棋子时同时展示技能/数值信息卡（桌面端仍由悬停触发）
+      if (lastPointerType === 'touch') {
+        const u = loc ? getUnitAt(loc) : null;
+        if (u && game && game.phase === 'prepare') showTooltip(boardTooltipHtml(u), 0, 0);
+        else hideTooltip();
+      }
     },
     onMove: (from, to) => doMove(from, to),
     onHover: (loc, cx, cy) => {
@@ -942,13 +967,58 @@ function renderGamePage(): void {
   btnXpEl.addEventListener('pointercancel', stopXpHold);
 
   const shopEl = document.getElementById('shopCards')!;
+  // 触摸端：长按商店卡查看武将技能/数值，轻点仍为购买
+  let shopPressTimer: number | null = null;
+  let shopPressStart: { x: number; y: number } | null = null;
+  let shopLongPressFired = false;
+  const clearShopPress = (): void => {
+    if (shopPressTimer !== null) {
+      window.clearTimeout(shopPressTimer);
+      shopPressTimer = null;
+    }
+    shopPressStart = null;
+  };
+  const showShopCardTooltip = (card: HTMLElement): void => {
+    if (!game) return;
+    const slot = card.getAttribute('data-slot');
+    if (slot === null) return;
+    const defId = game.shop.slots[Number(slot)];
+    if (defId) showTooltip(shopCardTooltipHtml(defId), 0, 0);
+  };
   shopEl.addEventListener('click', (e) => {
+    if (shopLongPressFired) {
+      // 长按查看信息卡后抬起：抑制此次购买点击
+      shopLongPressFired = false;
+      return;
+    }
     const card = (e.target as HTMLElement).closest('.shop-card') as HTMLElement | null;
     if (!card) return;
     const slot = card.getAttribute('data-slot');
     if (slot === null) return;
     onBuySlot(Number(slot));
   });
+  shopEl.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'touch' || !game || game.phase !== 'prepare') return;
+    const card = (e.target as HTMLElement).closest('.shop-card') as HTMLElement | null;
+    if (!card || card.classList.contains('empty')) return;
+    clearShopPress();
+    shopLongPressFired = false;
+    shopPressStart = { x: e.clientX, y: e.clientY };
+    shopPressTimer = window.setTimeout(() => {
+      shopPressTimer = null;
+      shopLongPressFired = true;
+      showShopCardTooltip(card);
+      sfx('click');
+    }, 420);
+  });
+  shopEl.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'touch' || !shopPressStart) return;
+    const dx = e.clientX - shopPressStart.x;
+    const dy = e.clientY - shopPressStart.y;
+    if (dx * dx + dy * dy > 100) clearShopPress();
+  });
+  shopEl.addEventListener('pointerup', clearShopPress);
+  shopEl.addEventListener('pointercancel', clearShopPress);
   shopEl.addEventListener('mouseover', (e) => {
     if (lastPointerType === 'touch') return;
     const card = (e.target as HTMLElement).closest('.shop-card') as HTMLElement | null;
@@ -960,10 +1030,7 @@ function renderGamePage(): void {
     if (slot === null) return;
     const defId = game.shop.slots[Number(slot)];
     if (defId) {
-      let html = unitStatsTooltipHtml(defId, 1);
-      const hint = starUpHint(game.players[0], defId);
-      if (hint) html += `<div class="tt-note tt-hint">${esc(hint)}</div>`;
-      showTooltip(html, e.clientX, e.clientY);
+      showTooltip(shopCardTooltipHtml(defId), e.clientX, e.clientY);
     } else hideTooltip();
   });
   shopEl.addEventListener('mousemove', (e) => {
@@ -985,6 +1052,14 @@ function renderGamePage(): void {
     positionTooltip(e.clientX, e.clientY);
   });
   traitsEl.addEventListener('mouseleave', hideTooltip);
+  // 触摸端：点击羁绊条目查看说明
+  traitsEl.addEventListener('click', (e) => {
+    if (lastPointerType !== 'touch') return;
+    const row = (e.target as HTMLElement).closest('.trait-row');
+    if (!row) return;
+    const id = row.getAttribute('data-trait');
+    if (id) showTooltip(traitTooltipHtml(id), 0, 0);
+  });
 
   const augEl = document.getElementById('augmentList')!;
   augEl.addEventListener('mouseover', (e) => {
@@ -999,6 +1074,14 @@ function renderGamePage(): void {
     positionTooltip(e.clientX, e.clientY);
   });
   augEl.addEventListener('mouseleave', hideTooltip);
+  // 触摸端：点击奇谋条目查看说明
+  augEl.addEventListener('click', (e) => {
+    if (lastPointerType !== 'touch') return;
+    const chip = (e.target as HTMLElement).closest('.aug-chip');
+    if (!chip) return;
+    const id = chip.getAttribute('data-augment');
+    if (id) showTooltip(augmentTooltipHtml(id), 0, 0);
+  });
 
   const overlay = document.getElementById('overlay')!;
   overlay.addEventListener('click', (e) => {
@@ -1115,6 +1198,7 @@ function refreshPrepView(): void {
 }
 
 function updateBoardTooltip(): void {
+  if (lastPointerType === 'touch') return;
   if (!game || screen !== 'game' || game.phase !== 'prepare') {
     hideTooltip();
     return;
