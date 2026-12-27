@@ -9,7 +9,18 @@ import {
   TRAIT_LIST,
   UNIT_LIST,
   UNIT_MAP,
+  WEAPON_MAP,
+  WEAPON_RARITY_COLORS,
+  WEAPON_RARITY_NAMES,
 } from '../core/content';
+import {
+  getAvailableWeapons,
+  getWeaponOwnerName,
+  isExclusiveWeaponFor,
+  sortWeaponsForDisplay,
+  weaponBaseStatsEntries,
+  weaponStatsText,
+} from '../core/equipment';
 import { REFRESH_COST, xpNeeded } from '../core/economy';
 import { EVENT_DEFS, EVENT_MAP } from '../core/events';
 import { benchFreeIndex, hasStar3, starUpHint } from '../core/shop';
@@ -22,9 +33,10 @@ import type {
   RoundReport,
   SaveData,
   UnitInstance,
+  WeaponDef,
 } from '../core/types';
 import { COST_COLORS } from './board';
-import { avatarUrl, cardUrl, emblemUrl, portraitUrl, resultUrl } from './assets';
+import { avatarUrl, cardUrl, emblemUrl, portraitUrl, resultUrl, weaponArtUrl } from './assets';
 
 export function esc(s: string): string {
   return s.replace(/[&<>"']/g, (ch) => {
@@ -100,6 +112,88 @@ export function traitTooltipHtml(traitId: string): string {
     .map((th, i) => `<div class="tt-trait-row"><b>${th} 人</b>：${esc(t.desc[i] ?? '')}</div>`)
     .join('');
   return `<div class="tt-title"><b>${esc(t.name)}</b><span class="tt-sub">${t.kind === 'faction' ? '阵营羁绊' : '职业羁绊'}</span></div>${rows}<div class="tt-note">仅对拥有该羁绊的场上武将生效，同名武将只计 1 次</div>`;
+}
+
+// ---------- 装备系统 UI ----------
+
+export function weaponTooltipHtml(weapon: WeaponDef, unitDefId?: string): string {
+  const owner = getWeaponOwnerName(weapon);
+  const exclusive = unitDefId ? isExclusiveWeaponFor(weapon, unitDefId) : false;
+  const stats = weaponBaseStatsEntries(weapon)
+    .map((e) => `<span>${e.label} <b>${e.display}</b></span>`)
+    .join('');
+  const status = unitDefId
+    ? exclusive
+      ? '<div class="tt-weapon-status exclusive">专属效果已生效</div>'
+      : '<div class="tt-weapon-status">仅基础属性生效（专属角色装备时触发专属效果）</div>'
+    : '';
+  const art =
+    weapon.artStatus === 'ready'
+      ? `<img class="tt-weapon-art" src="${weaponArtUrl(weapon.artKey)}" alt="" loading="lazy" draggable="false" onerror="this.style.display='none'" />`
+      : '';
+  return `<div class="tt-weapon">
+    <div class="tt-weapon-head">
+      ${art}
+      <div class="tt-weapon-info">
+        <div class="tt-title"><b>${esc(weapon.name)}</b><span class="tt-rarity" style="color:${WEAPON_RARITY_COLORS[weapon.rarity]}">${WEAPON_RARITY_NAMES[weapon.rarity]}</span></div>
+        <div class="tt-weapon-meta">${esc(weapon.type)} · 专属 ${esc(owner)}${weapon.artStatus === 'pending' ? ' · 立绘待补' : ''}</div>
+      </div>
+    </div>
+    <div class="tt-stats">${stats}</div>
+    <div class="tt-skill"><b>${esc(weapon.exclusiveEffect.name)}</b>：${esc(weapon.exclusiveEffect.desc)}</div>
+    ${status}
+  </div>`;
+}
+
+export function equipmentModalHtml(unit: UnitInstance, weapons: WeaponDef[] = getAvailableWeapons()): string {
+  const def = UNIT_MAP[unit.defId];
+  if (!def) return '';
+  const current = unit.weaponId ? WEAPON_MAP[unit.weaponId] : null;
+  const list = sortWeaponsForDisplay(weapons);
+  const cards = list
+    .map((w) => {
+      const equipped = unit.weaponId === w.id;
+      const exclusive = isExclusiveWeaponFor(w, unit.defId);
+      const owner = getWeaponOwnerName(w);
+      const status = equipped
+        ? exclusive
+          ? '已装备 · 专属生效'
+          : '已装备 · 仅基础属性'
+        : exclusive
+          ? '点击装备 · 专属将生效'
+          : '点击装备 · 仅基础属性';
+      const art =
+        w.artStatus === 'ready'
+          ? `<img class="equip-art-img" src="${weaponArtUrl(w.artKey)}" alt="" loading="lazy" draggable="false" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'" />`
+          : '';
+      const placeholder = `<span class="equip-art-ph"${art ? ' style="display:none"' : ''}>武</span>`;
+      return `<button class="equip-card rarity-${w.rarity} ${equipped ? 'equipped' : ''} ${exclusive ? 'exclusive' : ''}" data-equip-weapon="${w.id}" style="--rarity:${WEAPON_RARITY_COLORS[w.rarity]}">
+        <span class="equip-rarity-bar"></span>
+        <span class="equip-card-main">
+          <span class="equip-art">${art}${placeholder}</span>
+          <span class="equip-card-info">
+            <span class="equip-card-head"><b>${esc(w.name)}</b><span class="equip-rarity">${WEAPON_RARITY_NAMES[w.rarity]}</span></span>
+            <span class="equip-type">${esc(w.type)} · 专属 ${esc(owner)}</span>
+            <span class="equip-stats">${esc(weaponStatsText(w))}</span>
+            <span class="equip-effect-name">${esc(w.exclusiveEffect.name)}</span>
+          </span>
+        </span>
+        <span class="equip-effect-desc">${esc(w.exclusiveEffect.desc)}</span>
+        <span class="equip-status">${status}</span>
+      </button>`;
+    })
+    .join('');
+  return `<div class="modal equip-modal">
+    <h2>装备 · ${esc(def.name)}</h2>
+    <p class="modal-sub">任意角色可装备任意武器；仅专属角色装备自己的专属武器时触发专属效果。当前：<b>${current ? esc(current.name) : '未装备'}</b></p>
+    <div class="equip-toolbar">
+      <span class="equip-unit-tag" style="--fc:${FACTION_COLORS[def.faction] ?? '#888'}">${FACTION_NAMES[def.faction] ?? ''} · ${CLASS_NAMES[def.class] ?? ''} · ${'★'.repeat(unit.star)}</span>
+      ${current ? '<button class="btn tiny" data-unequip-weapon>卸下当前武器</button>' : ''}
+      <button class="btn tiny" data-close-equip>关闭</button>
+    </div>
+    <div class="equip-grid">${cards}</div>
+    <div class="equip-foot">武器立绘已接入；缺图时自动回退文字占位。</div>
+  </div>`;
 }
 
 export function shopCardHtml(state: GameState, i: number, selectedSell: boolean): string {

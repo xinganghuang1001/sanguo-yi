@@ -1,5 +1,15 @@
 import { AUGMENT_MAP, BATTLE_COLS, BATTLE_ROWS, STAR_MULT, TRAIT_MAP, UNIT_MAP } from './content';
 import { applyAugmentStatic, getAugmentStartBonus } from './augments';
+import { applyWeaponBaseStats, getWeaponById } from './equipment';
+import {
+  modifyWeaponDamage,
+  modifyWeaponShield,
+  modifyWeaponSkillParams,
+  onWeaponCombatStart,
+  onWeaponKill,
+  onWeaponSkillCastEnd,
+  onWeaponSkillHit,
+} from './weaponEffects';
 import {
   EPS,
   applyEffect as addEffectRaw,
@@ -31,6 +41,7 @@ import type {
   DmgType,
   EffectType,
   UnitSnapshot,
+  WeaponCastInfo,
 } from './types';
 
 export interface DamageOpts {
@@ -68,6 +79,8 @@ export class BattleContext {
   readonly rng: Rng;
   readonly units: CombatUnit[] = [];
   readonly events: BattleEvent[] = [];
+  /** 当前正在施放的技能上下文（同步执行，仅用于武器专属效果按命中分派） */
+  activeCast: WeaponCastInfo | null = null;
   private nextUid = 1;
 
   constructor(teamA: CombatTeamInput, teamB: CombatTeamInput, seed: string | number) {
@@ -126,6 +139,10 @@ export class BattleContext {
         traitBurnDuration: 0,
         xuezhan: null,
         xinghuoTrue: 0,
+        weaponId: item.weaponId ?? null,
+        exclusiveWeapon: false,
+        weaponEffectId: null,
+        shieldArmorPct: 0,
         shields: [],
         effects: [],
         burn: null,
@@ -219,6 +236,19 @@ export class BattleContext {
           if (asPct) u.as *= 1 + asPct;
         }
       }
+    }
+
+    // 3.7 武器：基础属性对所有装备者生效；专属效果仅在专属角色装备时注册
+    for (const u of this.units) {
+      const weapon = u.weaponId ? getWeaponById(u.weaponId) : null;
+      if (!weapon) {
+        u.weaponId = null;
+        continue;
+      }
+      applyWeaponBaseStats(u, weapon);
+      u.exclusiveWeapon = weapon.exclusiveUnitId === u.defId;
+      u.weaponEffectId = u.exclusiveWeapon ? weapon.exclusiveEffect.id : null;
+      if (u.exclusiveWeapon) onWeaponCombatStart(this, u);
     }
 
     // 4. 初始法力（封顶 manaMax）
@@ -365,7 +395,8 @@ export class BattleContext {
   ): void {
     if (!dst.alive || base <= 0) return;
     const sp = opts.multiplySkillPower === false || !src ? 1 : src.skillPower;
-    const amount = base * sp;
+    const adjustedBase = modifyWeaponShield(this, dst, base, opts.skillId);
+    const amount = adjustedBase * sp;
     const expiresAt = duration === Infinity ? Infinity : this.now + duration;
     dst.shields.push({
       amount,
@@ -465,15 +496,26 @@ export class BattleContext {
   ): number {
     if (!dst.alive || base <= 0) return 0;
     const now = this.now;
+    // 记录本次技能施放的命中目标（供依赖命中顺序的专属效果使用）
+    if (this.activeCast && src && this.activeCast.casterUid === src.uid && opts.skillId === this.activeCast.skillId) {
+      if (!opts.extra && !opts.dot && !opts.burn) {
+        if (this.activeCast.firstTargetUid === undefined) this.activeCast.firstTargetUid = dst.uid;
+        this.activeCast.hits.push(dst.uid);
+      }
+    }
+    let adjustedBase = base;
+    if (src && src.alive && !opts.extra && !opts.dot && !opts.burn) {
+      adjustedBase *= modifyWeaponDamage(this, src, dst, opts);
+    }
     let value: number;
     if (dmgType === 'physical') {
-      value = base * (100 / (100 + effectiveArmor(dst, now)));
+      value = adjustedBase * (100 / (100 + effectiveArmor(dst, now)));
     } else if (dmgType === 'magic') {
       const sp =
         opts.skillPower !== undefined ? opts.skillPower : src && src.alive ? src.skillPower : 1;
-      value = base * sp * (100 / (100 + effectiveMr(dst)));
+      value = adjustedBase * sp * (100 / (100 + effectiveMr(dst)));
     } else {
-      value = base;
+      value = adjustedBase;
     }
 
     let crit = false;
@@ -537,7 +579,10 @@ export class BattleContext {
       manaAfter: dst.mana,
     });
 
-    if (willDie) this.killUnit(dst);
+    if (willDie) {
+      this.killUnit(dst);
+      if (src && src.alive) onWeaponKill(this, src, dst, opts.skillId);
+    }
 
     // 吸血（物理/法术，不含真实伤害、灼烧、额外伤害）
     if (
@@ -584,6 +629,19 @@ export class BattleContext {
       }
     }
 
+    // 技能命中类专属效果（如乐进·先登叠攻速）
+    if (
+      opts.hit !== false &&
+      !opts.burn &&
+      !opts.dot &&
+      !opts.extra &&
+      src &&
+      src.alive &&
+      opts.skillId
+    ) {
+      onWeaponSkillHit(this, src, dst, opts.skillId);
+    }
+
     return value;
   }
 
@@ -596,7 +654,8 @@ export class BattleContext {
     if (unit.burn && unit.burn.spread) {
       const burn = unit.burn;
       const remainingSec = Math.max(0.1, burn.expiresAt - this.now);
-      const enemies = this.aliveUnits((1 - unit.team) as 0 | 1)
+      // 传播给死亡单位同阵营的其他存活敌人（即施法者视角下的其余敌人）
+      const enemies = this.aliveUnits(unit.team)
         .filter((e) => e.uid !== unit.uid)
         .sort((a, b) => {
           const da = Math.max(Math.abs(a.r - unit.r), Math.abs(a.c - unit.c));
@@ -722,10 +781,10 @@ export class BattleContext {
       if (!u.alive) return;
     }
 
-    // 2. 眩晕
-    if (hasEffect(u, 'stun', now)) return;
+    // 2. 眩晕 / 恐惧
+    if (hasEffect(u, 'stun', now) || hasEffect(u, 'fear', now)) return;
 
-    // 3. 施法
+    // 3. 施法（技能参数可被专属武器修改，命中结果在技能处理器中记录）
     if (!hasEffect(u, 'silence', now) && u.maxMana > 0 && u.mana + EPS >= u.maxMana) {
       u.mana = 0;
       this.emit({
@@ -737,8 +796,22 @@ export class BattleContext {
         hpAfter: u.hp,
         shieldAfter: totalShield(u),
       });
-      const handler = SKILL_HANDLERS[u.skill.id];
-      if (handler) handler(this, u, u.skill.params);
+      const castParams = { ...u.skill.params };
+      modifyWeaponSkillParams(this, u, u.skill.id, castParams);
+      const castInfo: WeaponCastInfo = {
+        casterUid: u.uid,
+        skillId: u.skill.id,
+        params: castParams,
+        hits: [],
+      };
+      this.activeCast = castInfo;
+      try {
+        const handler = SKILL_HANDLERS[u.skill.id];
+        if (handler) handler(this, u, castParams);
+      } finally {
+        this.activeCast = null;
+      }
+      onWeaponSkillCastEnd(this, u, u.skill.id, castParams, castInfo.hits);
       return;
     }
 

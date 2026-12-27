@@ -101,7 +101,15 @@ export function effectiveAs(unit: CombatUnit, now: number): number {
 
 export function effectiveArmor(unit: CombatUnit, now: number): number {
   const sunder = Math.min(0.9, Math.max(0, sumPercent(unit, 'sunder', now)));
-  return Math.max(0, unit.armor * (1 - sunder));
+  let armor = unit.armor * (1 - sunder);
+  // 曹仁专属：护盾存在期间护甲 +15%（由武器效果在战斗初始化时设置）
+  if (
+    unit.shieldArmorPct > 0 &&
+    unit.shields.some((s) => s.amount > EPS && !isExpired(s.expiresAt, now))
+  ) {
+    armor *= 1 + unit.shieldArmorPct;
+  }
+  return Math.max(0, armor);
 }
 
 export function effectiveMr(unit: CombatUnit): number {
@@ -130,7 +138,12 @@ export function effectiveDmgReduce(unit: CombatUnit, now: number): number {
 }
 
 export function effectiveVulnerable(unit: CombatUnit, now: number): number {
-  return Math.max(0, sumPercent(unit, 'vulnerable', now));
+  let value = sumPercent(unit, 'vulnerable', now);
+  // 貂蝉专属：目标沉默期间受到伤害 +10%
+  if (hasEffect(unit, 'silence', now)) {
+    value += sumPercent(unit, 'silenceVuln', now);
+  }
+  return Math.max(0, value);
 }
 
 export function effectiveDmgUp(unit: CombatUnit, now: number): number {

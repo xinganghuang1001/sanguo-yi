@@ -1,5 +1,6 @@
 import { BOARD_CELLS, MAX_LEVEL, POOL_BY_COST, SHOP_ODDS, UNIT_LIST, UNIT_MAP } from './content';
 import { applyXp, REFRESH_COST, XP_BUY_AMOUNT } from './economy';
+import { equipDefaultExclusiveWeapon } from './equipment';
 import type { Rng } from './rng';
 import type { GameState, PlayerState, UnitInstance } from './types';
 
@@ -146,16 +147,18 @@ export function mergeUnits(
       const removeBench = spareBench.slice(0, 2);
       const removeBoard = spareBoard.slice(0, 2 - removeBench.length);
 
+      // 合成保留主单位的武器；主单位未装备时继承被消耗素材上的武器，避免误丢装备
+      const keptUnit = keepOnBoard ? player.board[keepBoardIdx] : player.bench[keepBenchIdx];
+      const inheritedWeapon = [
+        ...removeBench.map((i) => player.bench[i]?.weaponId),
+        ...removeBoard.map((i) => player.board[i]?.weaponId),
+      ].find((id): id is string => !!id);
+      if (keptUnit && !keptUnit.weaponId && inheritedWeapon) keptUnit.weaponId = inheritedWeapon;
+
       for (const i of removeBench) player.bench[i] = null;
       for (const i of removeBoard) player.board[i] = null;
       const targetStar = (star + 1) as 2 | 3;
-      if (keepOnBoard) {
-        const kept = player.board[keepBoardIdx];
-        if (kept) kept.star = targetStar;
-      } else {
-        const kept = player.bench[keepBenchIdx];
-        if (kept) kept.star = targetStar;
-      }
+      if (keptUnit) keptUnit.star = targetStar;
       merged.push({ defId, star: targetStar });
       didMerge = true;
       break;
@@ -180,6 +183,7 @@ export function buyUnit(state: GameState, slotIndex: number): BuyResult {
   if (benchIdx < 0) return { ok: false, message: '备战席已满' };
   player.gold -= def.cost;
   const unit: UnitInstance = { uid: state.nextUid++, defId, star: 1 };
+  equipDefaultExclusiveWeapon(unit);
   player.bench[benchIdx] = unit;
   state.shop.slots[slotIndex] = null;
   const merged = mergeUnits(state, player, defId);

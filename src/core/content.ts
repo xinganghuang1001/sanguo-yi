@@ -1,13 +1,29 @@
 import unitsJson from '../data/units.json';
 import traitsJson from '../data/traits.json';
 import augmentsJson from '../data/augments.json';
+import weaponsJson from '../data/weapons.json';
 import shopOddsJson from '../data/shopOdds.json';
 import aiJson from '../data/ai.json';
 import aiTemplatesJson from '../data/aiTemplates.json';
-import { type AiDef, type AugmentDef, type TraitDef, type UnitDef, type TemplateId } from './types';
+import {
+  type AiDef,
+  type AugmentDef,
+  type TraitDef,
+  type UnitDef,
+  type TemplateId,
+  type WeaponBaseStats,
+  type WeaponDef,
+  type WeaponRarity,
+  type WeaponStatKey,
+} from './types';
 
 export const UNIT_LIST: UnitDef[] = unitsJson as unknown as UnitDef[];
 export const UNIT_MAP: Record<string, UnitDef> = Object.fromEntries(UNIT_LIST.map((u) => [u.id, u]));
+
+export const WEAPON_LIST: WeaponDef[] = weaponsJson as unknown as WeaponDef[];
+export const WEAPON_MAP: Record<string, WeaponDef> = Object.fromEntries(
+  WEAPON_LIST.map((w) => [w.id, w])
+);
 
 export const TRAIT_LIST: TraitDef[] = traitsJson as unknown as TraitDef[];
 export const TRAIT_MAP: Record<string, TraitDef> = Object.fromEntries(TRAIT_LIST.map((t) => [t.id, t]));
@@ -53,3 +69,57 @@ export const XP_NEED: Record<number, number> = { 3: 6, 4: 12, 5: 20, 6: 36, 7: 5
 export const STAR_MULT: Record<number, number> = { 1: 1, 2: 1.8, 3: 3.24 };
 
 export const AUGMENT_RARITY_COLORS: Record<string, string> = { common: '#7f9bb8', rare: '#e0b24a' };
+
+// ---------- 武器/装备展示与校验常量 ----------
+
+export const WEAPON_STAT_ORDER: WeaponStatKey[] = ['atk', 'armor', 'mr', 'hp', 'as'];
+
+export const WEAPON_STAT_LABELS: Record<WeaponStatKey, string> = {
+  atk: '攻击',
+  armor: '护甲',
+  mr: '魔抗',
+  hp: '生命',
+  as: '攻速',
+};
+
+export const WEAPON_STAT_RANGES: Record<WeaponStatKey, { min: number; max: number }> = {
+  atk: { min: 4, max: 18 },
+  armor: { min: 4, max: 10 },
+  mr: { min: 6, max: 12 },
+  hp: { min: 30, max: 90 },
+  as: { min: 0.02, max: 0.03 },
+};
+
+export const WEAPON_RARITY_NAMES: Record<WeaponRarity, string> = {
+  common: '普通',
+  fine: '精良',
+  rare: '稀有',
+  epic: '史诗',
+  legendary: '传说',
+};
+
+export const WEAPON_RARITY_COLORS: Record<WeaponRarity, string> = {
+  common: '#9aa7b5',
+  fine: '#5cc98f',
+  rare: '#4b9cf0',
+  epic: '#c06be8',
+  legendary: '#f0b93a',
+};
+
+export const WEAPON_RARITY_TIER: Record<WeaponRarity, number> = {
+  common: 1,
+  fine: 2,
+  rare: 3,
+  epic: 4,
+  legendary: 5,
+};
+
+/** 基础属性取值是否落在设计范围内（供校验与后续配置面板复用） */
+export function isWeaponStatInRange(key: WeaponStatKey, value: number): boolean {
+  const range = WEAPON_STAT_RANGES[key];
+  return Number.isFinite(value) && value >= range.min && value <= range.max;
+}
+
+/** 便于类型提示：武器基础属性允许的键 */
+export type WeaponBaseStatKey = keyof WeaponBaseStats;
+

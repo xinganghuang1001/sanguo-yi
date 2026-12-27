@@ -1,6 +1,7 @@
 import './style.css';
 import '@fontsource/fusion-pixel-12px-proportional-sc';
 import { MAX_LEVEL, PREPARE_SECONDS, PREPARE_SECONDS_MAX, PREPARE_SECONDS_MIN, UNIT_LIST, UNIT_MAP } from './core/content';
+import { equipWeaponAt, getWeaponById, unequipWeaponAt } from './core/equipment';
 import { DIFFICULTY_ORDER, DIFFICULTY_PRESETS, normalizeDifficulty } from './core/difficulty';
 import {
   INCOME_PER_ROUND_DEFAULT,
@@ -52,6 +53,7 @@ import {
   codexHtml,
   codexTitle,
   compTokensHtml,
+  equipmentModalHtml,
   esc,
   eventModalHtml,
   eventsCodexHtml,
@@ -69,6 +71,7 @@ import {
   traitsPanelHtml,
   unitStatsTooltipHtml,
   upcomingOpponentHtml,
+  weaponTooltipHtml,
 } from './render/ui';
 import {
   loadSave,
@@ -105,7 +108,8 @@ let toastTimer: number | null = null;
 let xpHoldDelay: number | null = null;
 let xpHoldRepeat: number | null = null;
 let gameOverRecorded = false;
-let overlayMode: 'none' | 'settle' | 'augment' | 'event' | 'settings' | 'opening' = 'none';
+let overlayMode: 'none' | 'settle' | 'augment' | 'event' | 'settings' | 'opening' | 'equip' = 'none';
+let equipLoc: UnitLocation | null = null;
 let resultStage: 'portrait' | 'data' | null = null;
 let settingsPausedReplay = false;
 let pausedRemainingMs: number | null = null;
@@ -194,6 +198,8 @@ function hideTooltip(): void {
 
 function boardTooltipHtml(u: UnitInstance): string {
   let html = unitStatsTooltipHtml(u.defId, u.star);
+  const weapon = getWeaponById(u.weaponId);
+  if (weapon) html += weaponTooltipHtml(weapon, u.defId);
   if (game) {
     const hint = starUpHint(game.players[0], u.defId);
     if (hint) html += `<div class="tt-note tt-hint">${esc(hint)}</div>`;
@@ -251,7 +257,12 @@ function updateTimerText(): void {
     el.textContent = '';
     return;
   }
-  const left = Math.max(0, Math.ceil((prepareDeadline - Date.now()) / 1000));
+  // 弹窗暂停（设置 / 装备）期间计时器已停止，显示暂停时剩余时间，避免沿用旧截止时间继续倒数
+  const remainingMs =
+    prepareTimer === null && pausedRemainingMs !== null
+      ? pausedRemainingMs
+      : prepareDeadline - Date.now();
+  const left = Math.max(0, Math.ceil(remainingMs / 1000));
   el.textContent = `${left}s`;
   el.classList.toggle('low', left <= 5);
 }
@@ -476,6 +487,7 @@ function renderTitle(): void {
   selected = null;
   hover = null;
   dragGhost = null;
+  equipLoc = null;
   overlayMode = 'none';
   resultStage = null;
   settingsPausedReplay = false;
@@ -860,6 +872,7 @@ function currentTutorialPhase(): ActivePhase {
   if (overlayMode === 'settle') return 'settle';
   if (overlayMode === 'augment') return 'augment';
   if (overlayMode === 'event') return 'event';
+  if (overlayMode === 'equip') return 'other';
   if (overlayMode === 'settings') return 'other';
   if (game.phase === 'prepare') return 'prepare';
   if (game.phase === 'battle' || (replay && replay.isActive)) return 'battle';
@@ -1101,6 +1114,7 @@ function renderGamePage(): void {
             <li>点击棋子选中，再点目标格移动/交换</li>
             <li>也可按住拖拽；拖到商店栏可直接出售</li>
             <li>选中后点「出售」或按 S 卖出</li>
+            <li>选中棋子后可点「装备武器」更换装备</li>
             <li>空格：准备完毕 / 继续</li>
             <li>打开「设置」自动暂停游戏（可修改节奏或返回菜单）</li>
             <li>D 刷新 · F 买经验（可长按）· 1-5 买卡</li>
@@ -1127,6 +1141,7 @@ function renderGamePage(): void {
             <button class="btn" id="btnXp">买经验 4金 <small>F</small></button>
             <button class="btn" id="btnLock" title="花 1 金锁定：下回合保留当前商店并自动解锁">锁定 1金</button>
             <button class="btn" id="btnDeploy" title="把备战席单位按近战前排 / 远程后排自动上阵">一键上阵</button>
+            <button class="btn" id="btnEquip" title="为选中的单位装备或更换武器">装备武器</button>
             <button class="btn danger" id="btnSell" disabled>出售选中 <small>S</small></button>
           </div>
         </div>
@@ -1211,6 +1226,7 @@ function renderGamePage(): void {
   document.getElementById('btnSell')!.addEventListener('click', onSell);
   document.getElementById('btnLock')!.addEventListener('click', onToggleLock);
   document.getElementById('btnDeploy')!.addEventListener('click', onAutoDeploy);
+  document.getElementById('btnEquip')!.addEventListener('click', openEquipModal);
   document.getElementById('btnSpeed1')!.addEventListener('click', () => setBattleSpeed(1));
   document.getElementById('btnSpeed2')!.addEventListener('click', () => setBattleSpeed(2));
   document.getElementById('btnSkip')!.addEventListener('click', onSkipBattle);
@@ -1353,6 +1369,21 @@ function renderGamePage(): void {
   const overlay = document.getElementById('overlay')!;
   overlay.addEventListener('click', (e) => {
     const target = e.target as HTMLElement;
+    if (overlayMode === 'equip') {
+      if (target.closest('[data-close-equip]')) {
+        closeEquipModal();
+        return;
+      }
+      if (target.closest('[data-unequip-weapon]')) {
+        onUnequipWeapon();
+        return;
+      }
+      const equipCard = target.closest('[data-equip-weapon]');
+      if (equipCard) {
+        onEquipWeapon(equipCard.getAttribute('data-equip-weapon') ?? '');
+        return;
+      }
+    }
     if (target.closest('#btnContinue')) {
       continueFromSettle();
       return;
@@ -1426,6 +1457,7 @@ function startNewGame(diff: Difficulty, seedOverride?: string): void {
   selected = null;
   hover = null;
   dragGhost = null;
+  equipLoc = null;
   gameOverRecorded = false;
   overlayMode = 'none';
   resultStage = null;
@@ -1561,6 +1593,12 @@ function updateAll(): void {
   }
   const btnXp = document.getElementById('btnXp');
   if (btnXp) btnXp.innerHTML = `买经验 ${me.xpBuyCost}金 <small>F</small>`;
+  const btnEquip = document.getElementById('btnEquip') as HTMLButtonElement | null;
+  if (btnEquip) {
+    const equipUnit = selected ? getUnitAt(selected) : null;
+    btnEquip.disabled = !equipUnit || g.phase !== 'prepare';
+    btnEquip.textContent = equipUnit && equipUnit.weaponId ? '更换装备' : '装备武器';
+  }
   const btnSell = document.getElementById('btnSell') as HTMLButtonElement | null;
   if (btnSell) {
     const selUnit = selected ? getUnitAt(selected) : null;
@@ -1683,6 +1721,100 @@ function chooseEvent(id: string): void {
   hideOverlay();
   if (boardInput) boardInput.setEnabled(true);
   enterPreparePhase();
+}
+
+// ---------- 装备弹窗 ----------
+
+function renderEquipModal(): void {
+  if (!game || overlayMode !== 'equip' || !equipLoc) return;
+  const unit = getUnitAt(equipLoc);
+  if (!unit) {
+    closeEquipModal();
+    return;
+  }
+  const overlay = document.getElementById('overlay');
+  if (!overlay) return;
+  const prevGrid = overlay.querySelector('.equip-grid') as HTMLElement | null;
+  const scrollTop = prevGrid?.scrollTop ?? 0;
+  overlay.innerHTML = equipmentModalHtml(unit);
+  const nextGrid = overlay.querySelector('.equip-grid') as HTMLElement | null;
+  if (nextGrid && scrollTop > 0) nextGrid.scrollTop = scrollTop;
+  overlay.classList.remove('hidden');
+}
+
+function openEquipModal(): void {
+  if (!game || screen !== 'game' || game.phase !== 'prepare') return;
+  if (overlayMode !== 'none') return;
+  if (!selected) {
+    toast('先选中一个单位');
+    sfx('error');
+    return;
+  }
+  const unit = getUnitAt(selected);
+  if (!unit) {
+    toast('先选中一个单位');
+    sfx('error');
+    return;
+  }
+  equipLoc = { zone: selected.zone, index: selected.index };
+  pausedRemainingMs = Math.max(0, prepareDeadline - Date.now());
+  stopPrepareTimer();
+  stopXpHold();
+  overlayMode = 'equip';
+  if (boardInput) boardInput.setEnabled(false);
+  hideTooltip();
+  renderEquipModal();
+  sfx('click');
+  updateAll();
+  syncTutorial();
+}
+
+function closeEquipModal(): void {
+  if (overlayMode !== 'equip') return;
+  overlayMode = 'none';
+  equipLoc = null;
+  hideOverlay();
+  if (boardInput) boardInput.setEnabled(true);
+  if (game && game.phase === 'prepare') {
+    const remain = pausedRemainingMs ?? PREPARE_SECONDS * 1000;
+    pausedRemainingMs = null;
+    resumePrepareTimer(remain);
+  }
+  updateAll();
+  syncTutorial();
+}
+
+function onEquipWeapon(weaponId: string): void {
+  if (!game || overlayMode !== 'equip' || !equipLoc) return;
+  const res = equipWeaponAt(game, equipLoc, weaponId);
+  if (!res.ok) {
+    toast(res.message);
+    sfx('error');
+    return;
+  }
+  const unit = getUnitAt(equipLoc);
+  const weapon = res.weapon;
+  if (unit && weapon) {
+    const exclusive = weapon.exclusiveUnitId === unit.defId;
+    toast(`已装备 ${weapon.name}${exclusive ? '（专属效果生效）' : '（仅基础属性）'}`);
+  }
+  sfx('click');
+  renderEquipModal();
+  updateAll();
+}
+
+function onUnequipWeapon(): void {
+  if (!game || overlayMode !== 'equip' || !equipLoc) return;
+  const res = unequipWeaponAt(game, equipLoc);
+  if (!res.ok) {
+    toast(res.message);
+    sfx('error');
+    return;
+  }
+  toast('已卸下武器');
+  sfx('click');
+  renderEquipModal();
+  updateAll();
 }
 
 // ---------- 准备阶段操作 ----------
@@ -2011,7 +2143,7 @@ function onSpace(): void {
     closeGameSettings();
     return;
   }
-  if (overlayMode === 'opening' || overlayMode === 'augment' || overlayMode === 'event') return;
+  if (overlayMode === 'opening' || overlayMode === 'augment' || overlayMode === 'event' || overlayMode === 'equip') return;
   if (game.phase === 'prepare') {
     onReady();
     return;

@@ -1,5 +1,6 @@
 import { AI_TEMPLATES, BOARD_CELLS, UNIT_MAP } from './content';
 import { difficultyAiShift } from './difficulty';
+import { getExclusiveWeaponIdForUnit } from './equipment';
 import type { Difficulty, PlayerState, UnitInstance } from './types';
 
 export type AiPlanSlot = number | 'lower12' | 'other12';
@@ -83,7 +84,13 @@ export function layoutAiBoard(ai: PlayerState): void {
     if (!def) return;
     const idx = def.range <= 1 ? front[fi++] : back[bi++];
     if (idx === undefined) return;
-    board[idx] = { uid: i + 1, defId: au.defId, star: Math.min(3, au.star) as 1 | 2 | 3 };
+    board[idx] = {
+      uid: i + 1,
+      defId: au.defId,
+      star: Math.min(3, au.star) as 1 | 2 | 3,
+      // AI 默认装备专属武器，与玩家侧默认配置保持对称
+      weaponId: getExclusiveWeaponIdForUnit(au.defId),
+    };
   });
   ai.board = board;
 }

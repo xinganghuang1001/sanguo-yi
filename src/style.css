@@ -4292,3 +4292,242 @@ input {
     padding: 6px 8px;
   }
 }
+
+/* ==================================================================
+   装备系统（武器信息卡 / 装备弹窗）
+   ================================================================== */
+.tt-weapon {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.16);
+}
+.tt-weapon-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.tt-weapon-art {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  object-fit: cover;
+  border: 2px solid var(--px-ink);
+  box-shadow: 2px 2px 0 var(--px-shadow);
+  image-rendering: pixelated;
+}
+.tt-weapon-info {
+  flex: 1;
+  min-width: 0;
+}
+.tt-weapon .tt-title {
+  margin-bottom: 4px;
+}
+.tt-weapon-meta {
+  color: var(--dim);
+  font-size: 11px;
+  margin-bottom: 6px;
+}
+.tt-weapon-status {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--dim);
+}
+.tt-weapon-status.exclusive {
+  color: var(--gold-bright);
+}
+
+.equip-modal {
+  width: 980px;
+  max-width: 94vw;
+}
+.equip-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  flex-wrap: wrap;
+}
+.equip-unit-tag {
+  font-size: 12px;
+  color: var(--fc, #fff);
+  border-left: 3px solid var(--fc, #ffd24a);
+  padding-left: 6px;
+  margin-right: auto;
+}
+.equip-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  max-height: min(62vh, 640px);
+  overflow-y: auto;
+  padding: 2px 4px 2px 2px;
+}
+.equip-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  padding: 12px 10px 9px;
+  text-align: left;
+  color: var(--text);
+  background: #2a2447;
+  border: 2px solid var(--px-ink);
+  box-shadow:
+    inset 0 0 0 2px #3d3669,
+    3px 3px 0 var(--px-shadow);
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.equip-card-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.equip-art {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #1a1430;
+  border: 2px solid var(--px-ink);
+}
+.equip-art-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+.equip-art-ph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--gold);
+  font-size: 28px;
+  font-weight: 700;
+}
+.equip-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+.equip-card:hover {
+  border-color: var(--px-gold);
+  transform: translate(-1px, -1px);
+  box-shadow:
+    inset 0 0 0 2px #4a4180,
+    4px 4px 0 var(--px-shadow);
+}
+.equip-card.equipped {
+  border-color: var(--px-gold);
+  background: #342c5f;
+}
+.equip-card.exclusive {
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 210, 74, 0.5),
+    3px 3px 0 var(--px-shadow);
+}
+.equip-card.exclusive.equipped {
+  box-shadow:
+    inset 0 0 0 2px var(--px-gold),
+    4px 4px 0 var(--px-shadow);
+}
+.equip-rarity-bar {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  height: 4px;
+  background: var(--rarity);
+  border-bottom: 2px solid var(--px-ink);
+}
+.equip-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.equip-card-head b {
+  font-size: 15px;
+  color: #fff8e6;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.5);
+}
+.equip-rarity {
+  font-size: 11px;
+  color: var(--rarity);
+  flex: none;
+}
+.equip-type {
+  color: var(--dim);
+  font-size: 11px;
+}
+.equip-stats {
+  color: var(--gold-bright);
+  font-size: 12px;
+}
+.equip-effect-name {
+  color: #ffe9a8;
+  font-size: 12px;
+  margin-top: 2px;
+}
+.equip-effect-desc {
+  color: #d6cdea;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.equip-status {
+  margin-top: 2px;
+  color: var(--dim);
+  font-size: 11px;
+}
+.equip-card.exclusive .equip-status,
+.equip-card.equipped .equip-status {
+  color: var(--gold-bright);
+}
+.equip-foot {
+  margin-top: 10px;
+  color: var(--dim);
+  font-size: 11px;
+  text-align: center;
+}
+.equip-foot code {
+  color: var(--gold-bright);
+}
+
+@media (max-width: 1024px) {
+  .equip-modal {
+    width: auto;
+  }
+  .equip-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: 56vh;
+  }
+}
+
+@media (max-width: 640px) {
+  .equip-grid {
+    grid-template-columns: 1fr;
+    max-height: 52vh;
+  }
+  .equip-card {
+    padding: 10px 9px 8px;
+  }
+  .equip-art {
+    width: 72px;
+    height: 72px;
+  }
+  .equip-toolbar {
+    gap: 6px;
+  }
+}

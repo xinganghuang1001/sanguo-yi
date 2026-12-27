@@ -57,12 +57,59 @@ export interface AiDef {
   template: TemplateId;
 }
 
+// ---------- 装备与专属武器 ----------
+
+export type WeaponRarity = 'common' | 'fine' | 'rare' | 'epic' | 'legendary';
+
+export type WeaponStatKey = 'atk' | 'armor' | 'mr' | 'hp' | 'as';
+
+export type WeaponBaseStats = Partial<Record<WeaponStatKey, number>>;
+
+export interface WeaponEffectTrigger {
+  /** 触发事件：onShieldGain / onSkillCast / onSkillCastEnd / onSkillHit / onKill */
+  event: string;
+  /** 关联的技能 id；缺省表示任意技能 */
+  skillId?: string;
+  /** 可读的触发条件说明 */
+  condition?: string;
+}
+
+export interface WeaponEffectDef {
+  id: string;
+  name: string;
+  trigger: WeaponEffectTrigger;
+  desc: string;
+  params: Record<string, number | string | boolean>;
+}
+
+export interface WeaponDef {
+  id: string;
+  name: string;
+  type: string;
+  rarity: WeaponRarity;
+  /** 对应武将费用 1–5，同时决定稀有度档位与排序 */
+  tier: number;
+  baseStats: WeaponBaseStats;
+  /** 专属角色 id；只有该角色装备时才触发专属效果 */
+  exclusiveUnitId: string;
+  exclusiveEffect: WeaponEffectDef;
+  description: string;
+  lore?: string;
+  /** 立绘资源键，约定与 id 一致 */
+  artKey: string;
+  /** 立绘状态：pending 占位；ready 表示素材已就位 */
+  artStatus: 'pending' | 'ready';
+  tags?: string[];
+}
+
 // ---------- 棋盘与玩家状态 ----------
 
 export interface UnitInstance {
   uid: number;
   defId: string;
   star: 1 | 2 | 3;
+  /** 已装备武器 id；运行时只保存引用，属性与效果在战斗构建时解析 */
+  weaponId?: string | null;
 }
 
 export interface ShopState {
@@ -149,6 +196,8 @@ export interface CombatTeamUnit {
   star: number;
   row: number;
   col: number;
+  /** 已装备武器 id；任意角色可装备任意武器，专属判定在战斗初始化时完成 */
+  weaponId?: string | null;
 }
 
 export interface CombatTeamInput {
@@ -184,7 +233,9 @@ export type EffectType =
   | 'atkMod'
   | 'dmgReduce'
   | 'dmgUp'
-  | 'critMod';
+  | 'critMod'
+  | 'fear'
+  | 'silenceVuln';
 
 export interface EffectEntry {
   type: EffectType;
@@ -246,6 +297,14 @@ export interface CombatUnit {
   traitBurnDuration: number;
   xuezhan: { per10: number; max: number } | null;
   xinghuoTrue: number;
+  /** 已装备武器 id（战斗初始化时由装备配置解析） */
+  weaponId: string | null;
+  /** 当前装备是否为专属角色装备自己的专属武器 */
+  exclusiveWeapon: boolean;
+  /** 专属效果 id；非专属时为 null */
+  weaponEffectId: string | null;
+  /** 护盾存在期间护甲加成（曹仁专属） */
+  shieldArmorPct: number;
   shields: ShieldEntry[];
   effects: EffectEntry[];
   burn: BurnState | null;
@@ -253,6 +312,17 @@ export interface CombatUnit {
   nextAttackAt: number;
   nextMoveAt: number;
   alive: boolean;
+}
+
+/** 一次技能施放的上下文（供武器专属性效果记录命中目标） */
+export interface WeaponCastInfo {
+  casterUid: number;
+  skillId: string;
+  params: Record<string, number>;
+  /** 本次施放命中的目标 uid 列表（按命中顺序） */
+  hits: number[];
+  /** 本次施放第一个命中的目标 uid */
+  firstTargetUid?: number;
 }
 
 // ---------- 对局状态 ----------

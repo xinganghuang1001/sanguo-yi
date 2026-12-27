@@ -43,6 +43,14 @@ export function portraitUrl(defId: string): string {
   return `${BASE}/portraits/${defId}.png`;
 }
 
+/**
+ * 武器立绘：约定 public/assets/pixel/weapons/<artKey>.png（推荐 1:1 像素图）。
+ * 当前版本 artStatus 均为 pending，界面以文字卡占位；素材到位后把配置改为 ready 即可接入。
+ */
+export function weaponArtUrl(artKey: string): string {
+  return `${BASE}/weapons/${artKey}.png`;
+}
+
 const cache = new Map<string, HTMLImageElement>();
 
 /** 获取已加载完成的图片；未加载或加载失败返回 null（调用方回退到程序化绘制） */

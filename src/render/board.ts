@@ -44,6 +44,8 @@ export interface TokenOpts {
   star: number;
   selected?: boolean;
   dim?: boolean;
+  /** 已装备武器：左上/右上角绘制小菱形标记 */
+  weapon?: boolean;
 }
 
 function roundRect(
@@ -151,6 +153,23 @@ export function drawToken(
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText('★'.repeat(Math.min(3, o.star)), cx, y + 13);
+
+  // 已装备武器标记
+  if (o.weapon) {
+    const wx = x + w - 15;
+    const wy = y + 6;
+    ctx.beginPath();
+    ctx.moveTo(wx + 4, wy);
+    ctx.lineTo(wx + 8, wy + 4);
+    ctx.lineTo(wx + 4, wy + 8);
+    ctx.lineTo(wx, wy + 4);
+    ctx.closePath();
+    ctx.fillStyle = '#ffd166';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#0e0a1c';
+    ctx.stroke();
+  }
 
   // 名字
   const nameSize = avatar
@@ -307,6 +326,7 @@ export class BoardRenderer {
         cls: def.class,
         star: u.star,
         selected: !!selected,
+        weapon: !!u.weaponId,
       });
     });
     // 备战席单位
@@ -325,6 +345,7 @@ export class BoardRenderer {
         cls: def.class,
         star: u.star,
         selected: !!selected,
+        weapon: !!u.weaponId,
       });
     });
 

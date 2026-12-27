@@ -1,6 +1,6 @@
 # 三国·弈（sanguo-yi）
 
-> **当前版本：1.0.1（`v1.0.1`）**
+> **当前版本：1.1.0（`v1.1.0`）**
 > 版本号以 `package.json` 的 `version` 为准并与本处保持同步；以后每次更新功能，都必须同步更新 `package.json` 的 `version` 和本处版本号，并在 GitHub 打对应版本 tag / Release。
 
 单人 PvE 自走棋：用 20 名三国武将组一套阵容，与 7 名 AI 棋手同场竞技，活到最后「吃鸡」。纯前端、纯本地，无需后端。
@@ -8,6 +8,7 @@
 ## 特性
 
 - **20 名武将**：魏 / 蜀 / 吴 / 群 4 阵营 × 猛将 / 军师 / 弓弩 3 职业，1–5 费；3 张同名合成升星（1★ → 2★ → 3★，数值 ×1.8 / ×3.24）；上阵人数 = 玩家等级（等级上限 8，即最多 8 人上阵）
+- **装备与专属武器**：20 件武器与 20 张武器立绘；任意角色可装备任意武器，基础属性对所有装备者生效，专属角色装备自己的专属武器时触发专属效果；玩家与 AI 默认装备专属武器，准备阶段选中棋子后可点「装备武器 / 更换装备」自由调整
 - **8 人吃鸡 PvE**：玩家 + 7 名 AI 棋手，5 档难度（新手 / 简单 / 普通 / 困难 / 噩梦），每档同时影响 AI 成长节奏与玩家经济预设；主菜单「数值设置」可自定义玩家初始金币、每回合基础金币增量、每回合经验增量（详见下文「难度与数值设置」）
 - **经济与商店**：基础收入、利息（上限 5，可被强化提到 7）、连胜/连败奖励；刷新、买经验、锁定商店、卡池概率随等级变化
 - **羁绊**：4 阵营羁绊（军阵 / 桃园 / 火攻 / 乱世）+ 3 职业羁绊（铁壁 / 运筹 / 连珠），各有 2/4/5 或 2/4/6 档位
@@ -47,7 +48,7 @@ npm run start      # 一键启动（自动安装依赖 + 选端口 + 打开浏�
 
 ## 素材解压（重要）
 
-仓库中**不直接包含** `public/assets/pixel/` 的图片文件，它们被打包在 `assets-pack/` 下，按类型分为 6 个 zip：
+仓库中**不直接包含** `public/assets/pixel/` 的图片文件，它们被打包在 `assets-pack/` 下，按类型分为 7 个 zip：
 
 | 压缩包 | 内容 |
 |---|---|
@@ -57,6 +58,7 @@ npm run start      # 一键启动（自动安装依赖 + 选端口 + 打开浏�
 | `assets-pack/emblems.zip` | 7 张羁绊徽记（阵营 4 + 职业 3） |
 | `assets-pack/cards.zip` | 20 张奇谋 / 奇遇卡面配图 |
 | `assets-pack/result.zip` | 2 张结算横幅（胜利 / 失败） |
+| `assets-pack/weapons.zip` | 20 张武器立绘（512×512 重采样版） |
 
 **解压方式（任选其一，解压到 `public/assets/pixel/`）：**
 
@@ -87,11 +89,12 @@ public/assets/pixel/
   emblems/     *.jpg
   cards/       *.jpg
   result/      victory.png  defeat.png
+  weapons/     20 张武器立绘（weapon_角色id.png）
 ```
 
-- 解压后刷新页面即可，**无需改代码**；`unpack-assets.mjs` 会校验 6 个目录的文件数量并给出结果
-- 素材为**重采样后的压缩版**（头像 512px、立绘 1024px、场景 1920px、结算 1280px、徽记 256px），与 `src/render/assets.ts` 的路径约定一致，游戏运行与显示不受影响
-- 若图片缺失，游戏不会崩溃：头像/背景/立绘会回退到程序化占位（文字块、纯色底、占位卡），直到解压完成
+- 解压后刷新页面即可，**无需改代码**；`unpack-assets.mjs` 会校验 7 个目录的文件数量并给出结果
+- 素材为**重采样后的压缩版**（头像 512px、立绘 1024px、场景 1920px、结算 1280px、徽记 256px、武器 512px），与 `src/render/assets.ts` 的路径约定一致，游戏运行与显示不受影响
+- 若图片缺失，游戏不会崩溃：头像/背景/立绘会回退到程序化占位（文字块、纯色底、占位卡），武器立绘回退为文字占位卡，直到解压完成
 
 ## 玩法与操作
 
@@ -109,9 +112,11 @@ public/assets/pixel/
 ```
 src/
   core/          游戏核心逻辑（纯 TS，无 DOM 依赖，可单测）
-    content.ts      静态数据表入口、常量（费用/星级倍数/概率/回合节奏等）
+    content.ts      静态数据表入口、常量（费用/星级倍数/概率/回合节奏/武器展示与范围等）
     difficulty.ts   难度预设（5 档：AI 成长偏移 + 玩家经济数值）
     types.ts        类型定义
+    equipment.ts    装备/卸下校验、默认专属武器、基础属性展示与战斗属性应用
+    weaponEffects.ts 专属武器效果处理器注册表与战斗钩子分派
     game.ts         对局状态机（开局、准备、战斗、结算、奇谋、奇遇、起手）
     combat.ts       自动战斗模拟与事件流
     skills.ts       技能效果实现（SKILL_HANDLERS）
@@ -123,7 +128,7 @@ src/
     ai.ts           AI 棋手行为
     effects.ts      状态效果
     rng.ts          可复现随机数
-  data/          JSON 数据：units / traits / augments / ai / aiTemplates / shopOdds
+  data/          JSON 数据：units / weapons / traits / augments / ai / aiTemplates / shopOdds
   render/        渲染与交互
     board.ts        准备棋盘与战斗回放（Canvas 2D）
     ui.ts           页面片段：商店卡、图鉴（武将 / 羁绊 / 奇遇）、羁绊、弹窗、结算、立绘展示页
@@ -134,18 +139,18 @@ src/
   main.ts         页面渲染与流程控制、键盘快捷键、新手教程引导、设置与存档
   tutorial.ts     新手教程步骤定义（界面阶段、高亮目标与文案）
   style.css       全站样式（暗棕 + 玄金主题）
-tests/core/       单元测试（combat / game / storage / difficulty / rng / data）
+tests/core/       单元测试（combat / equipment / game / storage / difficulty / rng / data）
 scripts/          validate-data.ts 数据校验、simulate.ts 批量模拟、launch.mjs 一键启动、unpack-assets.mjs 素材解压
-assets-pack/      美术素材压缩包（6 个 zip，解压到 public/assets/pixel/）
+assets-pack/      美术素材压缩包（7 个 zip，解压到 public/assets/pixel/）
 public/audio/     4 首 BGM（Kevin MacLeod，CC BY 4.0，见 CREDITS.md）
 public/fonts/     像素字体说明（字体由 npm 包 @fontsource/fusion-pixel-12px-proportional-sc 提供）
 ```
 
 ## 数据扩展
 
-- 武将 / 羁绊 / 奇谋（强化） / 奇遇均为 JSON 驱动：直接改 `src/data/units.json`、`traits.json`、`augments.json`，奇遇事件在 `src/core/events.ts`
-- 新增技能类型需要在 `src/core/skills.ts` 的 `SKILL_HANDLERS` 中实现对应 handler
-- 改完数据后运行 `npm run validate`（检查武将数量、id 唯一、费用/阵营/职业合法、技能参数等）与 `npm run test`
+- 武将 / 武器 / 羁绊 / 奇谋（强化） / 奇遇均为 JSON 驱动：直接改 `src/data/units.json`、`weapons.json`、`traits.json`、`augments.json`，奇遇事件在 `src/core/events.ts`
+- 新增技能类型需要在 `src/core/skills.ts` 的 `SKILL_HANDLERS` 中实现对应 handler；新增武器专属效果需要在 `src/core/weaponEffects.ts` 的 `WEAPON_EFFECT_HANDLERS` 注册处理器
+- 改完数据后运行 `npm run validate`（检查武将数量、id 唯一、费用/阵营/职业合法、武器数量/专属覆盖/属性范围/效果处理器、技能参数等）与 `npm run test`
 
 ## 美术素材
 
@@ -158,6 +163,7 @@ public/fonts/     像素字体说明（字体由 npm 包 @fontsource/fusion-pixe
 | `scenes/` | 场景背景 | `battle-bg.jpg`（战斗 16:9）、`board-bg.png`（棋盘 4:5）、`title-bg.png`（标题页 21:9） |
 | `emblems/` | 羁绊徽记 | 阵营 `wei/shu/wu/qun` + 职业 `vanguard/strategist/archer`，带底板方形图标 |
 | `cards/` | 奇谋 / 奇遇卡面配图 | 文件名 = 强化 / 奇遇 id（如 `hubaoqi.jpg`、`gold_rain.jpg`） |
+| `weapons/` | 20 张武器立绘（装备弹窗 / 棋子信息卡展示） | `weapon_角色id.png`，1:1，发布包为 512×512 重采样版；配置 `artStatus: "ready"` |
 | `result/` | 结算横幅 | `victory.png`、`defeat.png`（16:9） |
 
 - 游戏内文字（标题、将名、费用、星级等）由 HTML / Canvas 字体渲染，不依赖图片内的文字；缺图时渲染层会回退到程序化绘制
@@ -219,5 +225,6 @@ npm run test
 
 ## 更新记录
 
+- **v1.1.0**：**武器系统加入**——20 件专属武器与 20 张武器立绘接入，任意角色可装备武器，基础属性与专属效果在战斗中生效；玩家与 AI 默认装备专属武器并可在准备阶段更换；新增装备弹窗、棋子信息卡立绘、自动装备与合成继承；完成多难度平衡模拟与调优，补充装备回归测试
 - **v1.0.1**：新增主菜单「新手教程」分步引导（高亮对应按钮，桌面 / 移动端适配，可跳过与重看）；图鉴新增「羁绊效果」「奇遇效果」页签；源码脱敏（CDN 仓库属主改为按页面域名推断，不再硬编码账号）
 - **v1.0.0**：首个正式版本（手机端战斗速度条不再遮挡棋盘；README 标注版本号规范）

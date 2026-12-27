@@ -12,6 +12,7 @@ import {
 } from './content';
 import { AI_PLAN, applyAiRound, initAiUnits } from './ai';
 import { getAugmentEconomyGrant } from './augments';
+import { equipDefaultExclusiveWeapon } from './equipment';
 import { simulateBattle } from './combat';
 import {
   DIFFICULTY_PRESETS,
@@ -103,7 +104,9 @@ function giveUnitToPlayer(state: GameState, defId: string): boolean {
   const def = UNIT_MAP[defId];
   if (!def) return false;
   if ((state.pool[defId] ?? 0) > 0) state.pool[defId] = (state.pool[defId] ?? 0) - 1;
-  player.bench[idx] = { uid: state.nextUid++, defId, star: 1 };
+  const unit: UnitInstance = { uid: state.nextUid++, defId, star: 1 };
+  equipDefaultExclusiveWeapon(unit);
+  player.bench[idx] = unit;
   mergeUnits(state, player, defId);
   return true;
 }
@@ -198,7 +201,13 @@ export function buildCombatTeam(p: PlayerState): CombatTeamInput {
   for (let i = 0; i < BOARD_CELLS; i++) {
     const u = p.board[i];
     if (!u) continue;
-    units.push({ defId: u.defId, star: u.star, row: Math.floor(i / 4), col: i % 4 });
+    units.push({
+      defId: u.defId,
+      star: u.star,
+      row: Math.floor(i / 4),
+      col: i % 4,
+      weaponId: u.weaponId ?? null,
+    });
   }
   if (!p.isHuman) return { units };
   const bonuses: { atkPct?: number; asPct?: number } = {};
