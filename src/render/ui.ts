@@ -11,7 +11,7 @@ import {
   UNIT_MAP,
 } from '../core/content';
 import { REFRESH_COST, xpNeeded } from '../core/economy';
-import { EVENT_MAP } from '../core/events';
+import { EVENT_DEFS, EVENT_MAP } from '../core/events';
 import { benchFreeIndex, hasStar3, starUpHint } from '../core/shop';
 import { computeTraits } from '../core/traits';
 import type {
@@ -384,6 +384,65 @@ export function codexHtml(save: SaveData): string {
       <div class="codex-meta">购买 ${stat?.purchases ?? 0} 次 · 最高 ${stat?.maxStar ?? 1}★</div>
     </div>`;
   }).join('');
+}
+
+/** 图鉴·羁绊效果页：列出全部羁绊的各档位效果 */
+export function traitsCodexHtml(): string {
+  const groups: { kind: 'faction' | 'class'; label: string }[] = [
+    { kind: 'faction', label: '阵营羁绊' },
+    { kind: 'class', label: '职业羁绊' },
+  ];
+  return `<div class="codex-traits">
+    ${groups
+      .map((g) => {
+        const items = TRAIT_LIST.filter((t) => t.kind === g.kind);
+        return `<section class="trait-codex-group">
+          <h3 class="codex-section-title">${g.label}</h3>
+          <div class="trait-codex-grid">
+            ${items
+              .map(
+                (t) => `<article class="trait-codex-card">
+                  <header class="trait-codex-head">
+                    <img class="trait-codex-icon" src="${emblemUrl(t.id)}" alt="" />
+                    <b class="trait-codex-name">${esc(t.name)}</b>
+                    <span class="trait-codex-kind">${g.label}</span>
+                  </header>
+                  <ul class="trait-codex-tiers">
+                    ${t.thresholds
+                      .map(
+                        (th, i) =>
+                          `<li><span class="tier-th">${th} 人</span><span class="tier-desc">${esc(t.desc[i] ?? '')}</span></li>`
+                      )
+                      .join('')}
+                  </ul>
+                </article>`
+              )
+              .join('')}
+          </div>
+        </section>`;
+      })
+      .join('')}
+    <div class="codex-note">仅对拥有该羁绊的上阵武将生效，同名武将只计 1 次；达到人数门槛激活最高档位。</div>
+  </div>`;
+}
+
+/** 图鉴·奇遇效果页：列出全部奇遇事件 */
+export function eventsCodexHtml(): string {
+  return `<div class="codex-events">
+    <h3 class="codex-section-title">奇遇事件</h3>
+    <div class="event-codex-grid">
+      ${EVENT_DEFS.map(
+        (ev) => `<article class="event-codex-card">
+          <img class="event-codex-art" src="${cardUrl(ev.id)}" alt="" />
+          <div class="event-codex-body">
+            <b class="event-codex-name">${esc(ev.name)}</b>
+            <p class="event-codex-desc">${esc(ev.desc)}</p>
+          </div>
+        </article>`
+      ).join('')}
+    </div>
+    <div class="codex-note">奇遇事件每 5 回合（非强化回合）结算后触发三选一，选择一项立即生效。</div>
+  </div>`;
 }
 
 export function unitCellTitle(defId: string, star: number): string {

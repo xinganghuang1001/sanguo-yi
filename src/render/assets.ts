@@ -1,8 +1,9 @@
 // 像素美术资源：路径映射与图片缓存（public/assets/pixel/...）
 // 部署在 GitHub Pages 时，素材改由 jsDelivr CDN 加速（GitHub Pages 在部分网络下极慢）；
 // 本地开发/预览仍使用相对路径 './assets/pixel'。
-const GH_PAGES_PIXEL_CDN =
-  'https://gcore.jsdelivr.net/gh/xinganghuang1001/sanguo-yi@gh-pages/assets/pixel';
+// CDN 仓库属主从 GitHub Pages 域名（<user>.github.io）推断，源码不写死账号。
+const GH_PAGES_USER = (typeof location !== 'undefined' ? location.hostname || '' : '').split('.')[0];
+const GH_PAGES_PIXEL_CDN = `https://gcore.jsdelivr.net/gh/${GH_PAGES_USER}/sanguo-yi@gh-pages/assets/pixel`;
 const IS_GH_PAGES =
   typeof location !== 'undefined' && /\.github\.io$/i.test(location.hostname || '');
 const BASE = IS_GH_PAGES ? GH_PAGES_PIXEL_CDN : './assets/pixel';

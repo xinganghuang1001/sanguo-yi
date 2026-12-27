@@ -158,9 +158,11 @@ export function sfx(name: SfxName): void {
 export type BgmScene = 'title' | 'prepare' | 'battle' | 'result';
 
 // GitHub Pages 部署时音频改走 jsDelivr CDN（GitHub Pages 在部分网络下极慢）；本地仍用相对路径
+// CDN 仓库属主从 GitHub Pages 域名（<user>.github.io）推断，源码不写死账号
+const GH_PAGES_USER = (typeof location !== 'undefined' ? location.hostname || '' : '').split('.')[0];
 const AUDIO_CDN_BASE =
   typeof location !== 'undefined' && /\.github\.io$/i.test(location.hostname || '')
-    ? 'https://gcore.jsdelivr.net/gh/xinganghuang1001/sanguo-yi@gh-pages/'
+    ? `https://gcore.jsdelivr.net/gh/${GH_PAGES_USER}/sanguo-yi@gh-pages/`
     : '';
 
 const BGM_SRC: Record<BgmScene, string> = {

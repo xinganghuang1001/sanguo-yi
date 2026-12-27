@@ -54,6 +54,7 @@ import {
   compTokensHtml,
   esc,
   eventModalHtml,
+  eventsCodexHtml,
   historyHtml,
   openingModalHtml,
   playerBoardUnits,
@@ -64,6 +65,7 @@ import {
   shopCardHtml,
   standingsHtml,
   traitTooltipHtml,
+  traitsCodexHtml,
   traitsPanelHtml,
   unitStatsTooltipHtml,
   upcomingOpponentHtml,
@@ -75,6 +77,8 @@ import {
   recordUnitStar,
   saveSave,
 } from './save/storage';
+import { TUTORIAL_STEPS } from './tutorial';
+import type { TutorialPhase } from './tutorial';
 
 const app = document.getElementById('app') as HTMLDivElement;
 
@@ -107,6 +111,12 @@ let settingsPausedReplay = false;
 let pausedRemainingMs: number | null = null;
 let startNotes: string[] = [];
 let lastPointerType = 'mouse';
+let codexTab: 'units' | 'traits' | 'events' = 'units';
+let tutorialActive = false;
+let tutorialStepIndex = 0;
+let tutorialLayer: HTMLDivElement | null = null;
+let tutorialTargetEls: HTMLElement[] = [];
+let tutorialLayoutRaf: number | null = null;
 
 // ---------- 通用小工具 ----------
 
@@ -423,6 +433,7 @@ function openGameSettings(): void {
   </div>`;
   overlay.classList.remove('hidden');
   updateAll();
+  syncTutorial();
 }
 
 function closeGameSettings(): void {
@@ -438,6 +449,7 @@ function closeGameSettings(): void {
     pausedRemainingMs = null;
     resumePrepareTimer(remain);
   }
+  syncTutorial();
 }
 
 // ---------- 返回菜单 ----------
@@ -500,6 +512,7 @@ function renderTitle(): void {
       <div class="title-actions">
         <button class="btn primary big" id="btnStart">开始游戏</button>
         <button class="btn big daily-btn" id="btnDaily" title="固定随机种子，每天同一起跑线">每日挑战<small>${todayStr()}</small></button>
+        <button class="btn big tutorial-btn" id="btnTutorial" title="分步引导：了解核心玩法与操作">新手教程</button>
       </div>
       <div class="title-links">
         <button class="btn" id="btnCodex">图鉴</button>
@@ -531,6 +544,7 @@ function renderTitle(): void {
   document
     .getElementById('btnDaily')!
     .addEventListener('click', () => startNewGame(difficulty, `daily-${todayStr()}`));
+  document.getElementById('btnTutorial')!.addEventListener('click', openTutorial);
   document.getElementById('btnCodex')!.addEventListener('click', renderCodex);
   document.getElementById('btnHistory')!.addEventListener('click', renderHistory);
   const btnSettings = document.getElementById('btnSettings')!;
@@ -595,6 +609,7 @@ function renderTitle(): void {
     renderNumbersPanel();
   }
   if (titleSettingsOpen) renderSettingsPanel();
+  syncTutorial();
 }
 
 // ---------- 数值设置面板 ----------
@@ -773,16 +788,46 @@ function renderCodex(): void {
   screen = 'codex';
   bgm.setScene('title');
   const unlocked = save.profile.unlockedUnitIds.length;
+  const tabs: { id: 'units' | 'traits' | 'events'; label: string }[] = [
+    { id: 'units', label: `武将 ${unlocked}/20` },
+    { id: 'traits', label: '羁绊效果' },
+    { id: 'events', label: '奇遇效果' },
+  ];
+  const heading = codexTab === 'units' ? '武将图鉴' : codexTab === 'traits' ? '羁绊图鉴' : '奇遇图鉴';
+  const body =
+    codexTab === 'units'
+      ? `<div class="codex-grid">${codexHtml(save)}</div>`
+      : codexTab === 'traits'
+        ? traitsCodexHtml()
+        : eventsCodexHtml();
   app.innerHTML = `<div class="screen codex-screen">
     <header class="page-head">
       <button class="btn" id="btnBack">← 返回</button>
-      <h2>武将图鉴</h2>
+      <h2>${heading}</h2>
       <span class="page-sub">已解锁 ${unlocked}/20 · 称号「${codexTitle(unlocked)}」 · 每解锁 5 名每局起始金币 +1（当前 +${codexBonusGold(unlocked)}）</span>
     </header>
-    <div class="codex-grid">${codexHtml(save)}</div>
+    <div class="codex-tabs" role="tablist">
+      ${tabs
+        .map(
+          (t) =>
+            `<button class="codex-tab ${codexTab === t.id ? 'on' : ''}" role="tab" aria-selected="${codexTab === t.id}" data-codex-tab="${t.id}">${t.label}</button>`
+        )
+        .join('')}
+    </div>
+    <div class="codex-body">${body}</div>
     <div id="tooltip" class="tooltip hidden"></div>
   </div>`;
   document.getElementById('btnBack')!.addEventListener('click', renderTitle);
+  app.querySelectorAll<HTMLButtonElement>('.codex-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const tab = btn.getAttribute('data-codex-tab') as 'units' | 'traits' | 'events' | null;
+      if (!tab || tab === codexTab) return;
+      codexTab = tab;
+      sfx('click');
+      renderCodex();
+    });
+  });
+  syncTutorial();
 }
 
 function renderHistory(): void {
@@ -799,7 +844,229 @@ function renderHistory(): void {
     <div id="tooltip" class="tooltip hidden"></div>
   </div>`;
   document.getElementById('btnBack')!.addEventListener('click', renderTitle);
+  syncTutorial();
 }
+
+// ---------- 新手教程 ----------
+
+const TUTORIAL_LAYER_ID = 'tutorialLayer';
+
+type ActivePhase = TutorialPhase | 'other';
+
+function currentTutorialPhase(): ActivePhase {
+  if (screen === 'title') return 'title';
+  if (screen !== 'game' || !game) return 'other';
+  if (overlayMode === 'opening') return 'opening';
+  if (overlayMode === 'settle') return 'settle';
+  if (overlayMode === 'augment') return 'augment';
+  if (overlayMode === 'event') return 'event';
+  if (overlayMode === 'settings') return 'other';
+  if (game.phase === 'prepare') return 'prepare';
+  if (game.phase === 'battle' || (replay && replay.isActive)) return 'battle';
+  if (game.phase === 'augment') return 'augment';
+  if (game.phase === 'event') return 'event';
+  return 'other';
+}
+
+function stepPhases(step: (typeof TUTORIAL_STEPS)[number]): TutorialPhase[] {
+  return Array.isArray(step.phases) ? step.phases : [step.phases];
+}
+
+function stepMatchesPhase(step: (typeof TUTORIAL_STEPS)[number], phase: TutorialPhase): boolean {
+  const phases = stepPhases(step);
+  return phases.includes('any') || phases.includes(phase);
+}
+
+function teardownTutorialLayer(): void {
+  document.getElementById(TUTORIAL_LAYER_ID)?.remove();
+  tutorialLayer = null;
+  tutorialTargetEls = [];
+}
+
+function ensureTutorialLayer(): HTMLDivElement {
+  if (tutorialLayer && tutorialLayer.isConnected) return tutorialLayer;
+  const el = document.createElement('div');
+  el.id = TUTORIAL_LAYER_ID;
+  el.className = 'tutorial-layer';
+  document.body.appendChild(el);
+  tutorialLayer = el;
+  return el;
+}
+
+function openTutorial(): void {
+  tutorialActive = true;
+  tutorialStepIndex = 0;
+  sfx('click');
+  syncTutorial();
+}
+
+function closeTutorial(): void {
+  tutorialActive = false;
+  tutorialStepIndex = 0;
+  teardownTutorialLayer();
+}
+
+/**
+ * 按当前界面阶段同步教程：
+ * 当前步骤不属于当前阶段时，向后寻找第一个匹配当前阶段的步骤（玩家已自行推进流程）并自动接上；
+ * 找不到匹配步骤或界面不可引导时隐藏教程层，等待状态变化后再次同步。
+ */
+function syncTutorial(): void {
+  if (!tutorialActive) {
+    teardownTutorialLayer();
+    return;
+  }
+  const phase = currentTutorialPhase();
+  if (phase === 'other') {
+    teardownTutorialLayer();
+    return;
+  }
+  let idx = Math.min(tutorialStepIndex, TUTORIAL_STEPS.length - 1);
+  if (!stepMatchesPhase(TUTORIAL_STEPS[idx], phase)) {
+    let found = -1;
+    for (let i = idx; i < TUTORIAL_STEPS.length; i++) {
+      const phases = stepPhases(TUTORIAL_STEPS[i]);
+      if (phases.includes('any')) continue; // 结束页只由玩家手动点到最后一步时展示
+      if (phases.includes(phase)) {
+        found = i;
+        break;
+      }
+    }
+    if (found < 0) {
+      // 已走完所有内容步骤时收尾到「完成」页；否则隐藏等待玩家操作到对应界面
+      const lastContentIdx = TUTORIAL_STEPS.reduce(
+        (last, s, i) => (stepPhases(s).includes('any') ? last : i),
+        -1
+      );
+      if (idx >= lastContentIdx) {
+        tutorialStepIndex = TUTORIAL_STEPS.length - 1;
+        renderTutorialStep();
+        return;
+      }
+      teardownTutorialLayer();
+      return;
+    }
+    idx = found;
+    tutorialStepIndex = idx;
+  }
+  renderTutorialStep();
+}
+
+function renderTutorialStep(): void {
+  const step = TUTORIAL_STEPS[tutorialStepIndex];
+  if (!step) {
+    closeTutorial();
+    return;
+  }
+  const targets: HTMLElement[] = [];
+  if (step.targets && step.targets.length > 0) {
+    for (const sel of step.targets) {
+      const el = document.querySelector<HTMLElement>(sel);
+      if (el) targets.push(el);
+    }
+    if (targets.length === 0) {
+      teardownTutorialLayer();
+      return;
+    }
+  }
+  // 目标不在视口内时先滚到可视区域
+  for (const el of targets) {
+    const r = el.getBoundingClientRect();
+    if (r.top < 8 || r.bottom > window.innerHeight - 8) {
+      el.scrollIntoView({ block: 'center', inline: 'nearest' });
+    }
+  }
+  const layer = ensureTutorialLayer();
+  const isLast = tutorialStepIndex === TUTORIAL_STEPS.length - 1;
+  const total = TUTORIAL_STEPS.length;
+  layer.innerHTML = `
+    <div class="tutorial-spots"></div>
+    <div class="tutorial-card" role="dialog" aria-label="新手教程">
+      <div class="tutorial-card-head">
+        <span class="tutorial-progress">新手教程 ${tutorialStepIndex + 1} / ${total}</span>
+        <button class="tutorial-skip" type="button">跳过教程</button>
+      </div>
+      <h3 class="tutorial-title">${step.title}</h3>
+      <p class="tutorial-body">${step.body}</p>
+      <div class="tutorial-actions">
+        <button class="btn tiny tutorial-prev" type="button" ${tutorialStepIndex <= 0 ? 'disabled' : ''}>上一步</button>
+        <button class="btn primary tutorial-next" type="button">${isLast ? '完成教程' : '下一步'}</button>
+      </div>
+    </div>`;
+  layer.querySelector('.tutorial-skip')!.addEventListener('click', () => {
+    sfx('click');
+    closeTutorial();
+  });
+  layer.querySelector('.tutorial-prev')!.addEventListener('click', () => {
+    if (tutorialStepIndex <= 0) return;
+    sfx('click');
+    tutorialStepIndex -= 1;
+    syncTutorial();
+  });
+  layer.querySelector('.tutorial-next')!.addEventListener('click', () => {
+    sfx('click');
+    if (isLast) {
+      closeTutorial();
+      return;
+    }
+    tutorialStepIndex += 1;
+    syncTutorial();
+  });
+  layoutTutorial(targets);
+}
+
+function layoutTutorial(targets: HTMLElement[]): void {
+  tutorialTargetEls = targets;
+  const layer = tutorialLayer;
+  if (!layer || !layer.isConnected) return;
+  const spots = layer.querySelector<HTMLElement>('.tutorial-spots');
+  if (!spots) return;
+  spots.innerHTML = '';
+  const pad = 5;
+  for (const el of targets) {
+    if (!el.isConnected) continue;
+    const r = el.getBoundingClientRect();
+    const left = Math.max(0, r.left - pad);
+    const top = Math.max(0, r.top - pad);
+    const width = Math.min(window.innerWidth - left, r.width + pad * 2);
+    const height = r.height + pad * 2;
+    if (width <= 0 || height <= 0) continue;
+    const spot = document.createElement('div');
+    spot.className = 'tutorial-spot';
+    spot.style.left = `${left}px`;
+    spot.style.top = `${top}px`;
+    spot.style.width = `${width}px`;
+    spot.style.height = `${height}px`;
+    spots.appendChild(spot);
+  }
+  const card = layer.querySelector<HTMLElement>('.tutorial-card');
+  if (card) {
+    let minTop = Infinity;
+    let maxBottom = -Infinity;
+    for (const el of targets) {
+      if (!el.isConnected) continue;
+      const r = el.getBoundingClientRect();
+      minTop = Math.min(minTop, r.top);
+      maxBottom = Math.max(maxBottom, r.bottom);
+    }
+    // 高亮目标位于视口下半部分时，卡片改放顶部，避免遮挡目标
+    const cardAtTop = targets.length > 0 && maxBottom > window.innerHeight * 0.55 && minTop > 100;
+    card.classList.toggle('at-top', cardAtTop);
+  }
+}
+
+function scheduleTutorialLayout(): void {
+  if (!tutorialActive || !tutorialLayer || !tutorialLayer.isConnected) return;
+  if (tutorialLayoutRaf !== null) return;
+  tutorialLayoutRaf = window.requestAnimationFrame(() => {
+    tutorialLayoutRaf = null;
+    if (!tutorialActive || !tutorialLayer || !tutorialLayer.isConnected) return;
+    layoutTutorial(tutorialTargetEls);
+  });
+}
+
+window.addEventListener('resize', scheduleTutorialLayout);
+window.addEventListener('scroll', scheduleTutorialLayout, true);
 
 // ---------- 对局页 ----------
 
@@ -1175,6 +1442,7 @@ function startNewGame(diff: Difficulty, seedOverride?: string): void {
   } else {
     enterPreparePhase();
   }
+  syncTutorial();
 }
 
 function activeUnitDefIds(me: PlayerState): string[] {
@@ -1322,6 +1590,7 @@ function enterPreparePhase(): void {
     startNotes = [];
     toast(msg);
   }
+  syncTutorial();
 }
 
 function hideOverlay(): void {
@@ -1348,6 +1617,7 @@ function showOpeningModal(): void {
   overlay.innerHTML = openingModalHtml(game.openingChoices);
   overlay.classList.remove('hidden');
   updateAll();
+  syncTutorial();
 }
 
 function chooseOpening(index: number): void {
@@ -1379,6 +1649,7 @@ function showAugmentModal(): void {
   overlay.classList.remove('hidden');
   sfx('augment');
   updateAll();
+  syncTutorial();
 }
 
 function chooseAugment(id: string): void {
@@ -1401,6 +1672,7 @@ function showEventModal(): void {
   overlay.classList.remove('hidden');
   sfx('event');
   updateAll();
+  syncTutorial();
 }
 
 function chooseEvent(id: string): void {
@@ -1577,6 +1849,7 @@ function onReady(): void {
     updateAll();
     onBattleFinished();
   }
+  syncTutorial();
 }
 
 function onBattleFinished(): void {
@@ -1599,6 +1872,7 @@ function showSettleOverlay(): void {
     continueFromSettle();
   }, 3000);
   updateAll();
+  syncTutorial();
 }
 
 function continueFromSettle(): void {
@@ -1658,6 +1932,7 @@ function showResult(): void {
   resultStage = 'portrait';
   app.innerHTML = portraitScreenHtml({ victory: rank === 1, rank, rounds, units: comp });
   document.getElementById('portraitScreen')?.addEventListener('click', () => showResultData());
+  syncTutorial();
 }
 
 function showResultData(): void {
