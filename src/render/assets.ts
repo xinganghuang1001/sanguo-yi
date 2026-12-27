@@ -1,5 +1,11 @@
 // 像素美术资源：路径映射与图片缓存（public/assets/pixel/...）
-const BASE = './assets/pixel';
+// 部署在 GitHub Pages 时，素材改由 jsDelivr CDN 加速（GitHub Pages 在部分网络下极慢）；
+// 本地开发/预览仍使用相对路径 './assets/pixel'。
+const GH_PAGES_PIXEL_CDN =
+  'https://gcore.jsdelivr.net/gh/xinganghuang1001/sanguo-yi@gh-pages/assets/pixel';
+const IS_GH_PAGES =
+  typeof location !== 'undefined' && /\.github\.io$/i.test(location.hostname || '');
+const BASE = IS_GH_PAGES ? GH_PAGES_PIXEL_CDN : './assets/pixel';
 
 /** 头像扩展名例外表：caocao 为 .png，其余为 .jpg */
 const AVATAR_EXT: Record<string, string> = { caocao: 'png' };

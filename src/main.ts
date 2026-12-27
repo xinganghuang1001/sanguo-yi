@@ -106,6 +106,7 @@ let resultStage: 'portrait' | 'data' | null = null;
 let settingsPausedReplay = false;
 let pausedRemainingMs: number | null = null;
 let startNotes: string[] = [];
+let lastPointerType = 'mouse';
 
 // ---------- 通用小工具 ----------
 
@@ -949,6 +950,7 @@ function renderGamePage(): void {
     onBuySlot(Number(slot));
   });
   shopEl.addEventListener('mouseover', (e) => {
+    if (lastPointerType === 'touch') return;
     const card = (e.target as HTMLElement).closest('.shop-card') as HTMLElement | null;
     if (!card || !game) {
       hideTooltip();
@@ -964,27 +966,38 @@ function renderGamePage(): void {
       showTooltip(html, e.clientX, e.clientY);
     } else hideTooltip();
   });
-  shopEl.addEventListener('mousemove', (e) => positionTooltip(e.clientX, e.clientY));
+  shopEl.addEventListener('mousemove', (e) => {
+    if (lastPointerType === 'touch') return;
+    positionTooltip(e.clientX, e.clientY);
+  });
   shopEl.addEventListener('mouseleave', hideTooltip);
 
   const traitsEl = document.getElementById('traitsPanel')!;
   traitsEl.addEventListener('mouseover', (e) => {
+    if (lastPointerType === 'touch') return;
     const row = (e.target as HTMLElement).closest('.trait-row');
     if (!row) return;
     const id = row.getAttribute('data-trait');
     if (id) showTooltip(traitTooltipHtml(id), e.clientX, e.clientY);
   });
-  traitsEl.addEventListener('mousemove', (e) => positionTooltip(e.clientX, e.clientY));
+  traitsEl.addEventListener('mousemove', (e) => {
+    if (lastPointerType === 'touch') return;
+    positionTooltip(e.clientX, e.clientY);
+  });
   traitsEl.addEventListener('mouseleave', hideTooltip);
 
   const augEl = document.getElementById('augmentList')!;
   augEl.addEventListener('mouseover', (e) => {
+    if (lastPointerType === 'touch') return;
     const chip = (e.target as HTMLElement).closest('.aug-chip');
     if (!chip) return;
     const id = chip.getAttribute('data-augment');
     if (id) showTooltip(augmentTooltipHtml(id), e.clientX, e.clientY);
   });
-  augEl.addEventListener('mousemove', (e) => positionTooltip(e.clientX, e.clientY));
+  augEl.addEventListener('mousemove', (e) => {
+    if (lastPointerType === 'touch') return;
+    positionTooltip(e.clientX, e.clientY);
+  });
   augEl.addEventListener('mouseleave', hideTooltip);
 
   const overlay = document.getElementById('overlay')!;
@@ -1656,6 +1669,16 @@ function onSpace(): void {
 function unlockAudio(): void {
   bgm.unlock();
 }
+
+// 记录最近一次指针类型：触摸设备不展示悬停 tooltip，避免移动端点按后残留
+window.addEventListener(
+  'pointerdown',
+  (e) => {
+    lastPointerType = e.pointerType || 'mouse';
+    if (e.pointerType === 'touch') hideTooltip();
+  },
+  true
+);
 
 setSfxEnabled(save.settings.sound);
 setSfxVolume(save.settings.sfxVolume);

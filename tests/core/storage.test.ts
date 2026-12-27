@@ -34,7 +34,7 @@ describe('存档 localStorage 读写', () => {
       damageNumbers: true,
       lossBase: 10,
       sound: true,
-      prepareSeconds: 30,
+      prepareSeconds: 90,
       sfxVolume: 70,
       bgmVolume: 50,
       bgmMuted: false,
@@ -55,7 +55,7 @@ describe('存档 localStorage 读写', () => {
     );
     let s = loadSave(st);
     expect(s.settings.speed).toBe(2);
-    expect(s.settings.prepareSeconds).toBe(30);
+    expect(s.settings.prepareSeconds).toBe(90);
     expect(s.settings.sfxVolume).toBe(70);
     expect(s.settings.bgmVolume).toBe(50);
     expect(s.settings.bgmMuted).toBe(false);
@@ -68,7 +68,7 @@ describe('存档 localStorage 读写', () => {
     st.setItem(STORAGE_KEY, JSON.stringify({ version: 1, profile: {}, settings: { prepareSeconds: 22.6 } }));
     expect(loadSave(st).settings.prepareSeconds).toBe(23);
     st.setItem(STORAGE_KEY, JSON.stringify({ version: 1, profile: {}, settings: { prepareSeconds: 'x' } }));
-    expect(loadSave(st).settings.prepareSeconds).toBe(30);
+    expect(loadSave(st).settings.prepareSeconds).toBe(90);
 
     // 音量 0–100
     st.setItem(

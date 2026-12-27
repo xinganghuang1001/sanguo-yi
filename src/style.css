@@ -2038,7 +2038,7 @@ button {
   height: 100%;
   object-fit: cover;
   z-index: 2;
-  background: #15100d;
+  background: transparent;
 }
 
 .portrait-ph {
@@ -3185,4 +3185,706 @@ input {
   justify-content: flex-end;
   gap: 10px;
   margin-top: 2px;
+}
+
+/* ==================================================================
+   移动端适配（≤1024px 生效；桌面宽屏不命中任何规则）
+   ================================================================== */
+@media (max-width: 1024px) {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  html,
+  body {
+    min-width: 0;
+    width: 100%;
+    overflow-x: hidden;
+    overscroll-behavior-y: none;
+  }
+
+  /* 触控：去除双击缩放延迟 / 长按选择菜单 */
+  button,
+  .btn,
+  .diff-btn,
+  .shop-card,
+  .augment-card,
+  .set-toggle,
+  input,
+  select,
+  textarea,
+  .trait-row {
+    touch-action: manipulation;
+  }
+  .btn,
+  .diff-btn,
+  .shop-card,
+  .augment-card {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .btn {
+    min-height: 42px;
+    padding: 10px 14px;
+    font-size: 14px;
+  }
+  .btn.tiny {
+    min-height: 34px;
+    padding: 5px 10px;
+  }
+  .btn.big {
+    padding: 12px 18px;
+    font-size: 16px;
+    letter-spacing: 1px;
+  }
+  .btn small {
+    font-size: 9px;
+  }
+
+  /* ---------- 标题页 ---------- */
+  .title-screen {
+    justify-content: flex-start;
+    padding: 18px 10px calc(20px + env(safe-area-inset-bottom, 0px));
+  }
+  .title-hero {
+    margin-bottom: 12px;
+  }
+  .title-seal {
+    width: 46px;
+    height: 46px;
+    line-height: 42px;
+    font-size: 26px;
+    margin-bottom: 8px;
+  }
+  .title-hero h1 {
+    font-size: 40px;
+    letter-spacing: 7px;
+  }
+  .tagline {
+    font-size: 12px;
+    margin-top: 8px;
+    padding: 0 4px;
+  }
+  .title-panel {
+    width: 100%;
+    padding: 14px 12px;
+    gap: 12px;
+  }
+  .diff-row {
+    gap: 6px;
+  }
+  .diff-btn {
+    padding: 8px 4px;
+  }
+  .diff-btn b {
+    font-size: 15px;
+  }
+  .diff-btn small {
+    font-size: 9px;
+  }
+  .diff-summary {
+    font-size: 11px;
+    padding: 6px 8px;
+    line-height: 1.5;
+  }
+  .title-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+  .title-actions .btn {
+    flex: 1 1 auto;
+  }
+  .title-links {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .title-links .btn {
+    flex: 1 1 calc(50% - 6px);
+    min-width: 0;
+    padding: 9px 6px;
+  }
+  .title-profile,
+  .title-foot {
+    text-align: center;
+    padding: 0 4px;
+    line-height: 1.6;
+  }
+  .title-profile {
+    margin-top: 12px;
+    font-size: 12px;
+  }
+  .title-foot {
+    font-size: 11px;
+  }
+
+  /* 设置 / 数值设置面板 */
+  .set-row {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  .set-row > span:first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .slider-row {
+    gap: 6px;
+  }
+  .slider-wrap {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 10px;
+  }
+  .set-slider {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    height: 24px;
+  }
+  .range-val {
+    min-width: 48px;
+    font-size: 12px;
+  }
+  .step-btn {
+    width: 36px;
+    height: 36px;
+    font-size: 18px;
+  }
+  .num-row {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+  .num-row > span:first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .num-input {
+    width: 96px;
+    font-size: 16px;
+    padding: 8px 8px;
+  }
+  .num-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .num-actions .btn {
+    flex: 1 1 auto;
+  }
+  .set-note {
+    font-size: 11px;
+  }
+
+  /* ---------- 对局页 ---------- */
+  .game-screen {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  .topbar {
+    height: auto;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    padding: 8px 10px;
+  }
+  .tb-left {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+  .tb-round {
+    font-size: 14px;
+  }
+  .tb-round b {
+    font-size: 17px;
+  }
+  .tb-phase {
+    font-size: 12px;
+    padding: 2px 8px;
+  }
+  .tb-timer {
+    font-size: 15px;
+    min-width: 32px;
+  }
+  .tb-streak {
+    font-size: 11px;
+    white-space: normal;
+  }
+  .tb-mid {
+    order: 3;
+    width: 100%;
+  }
+  .tb-mid .btn {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 15px;
+  }
+  .tb-mid .btn:disabled {
+    display: none;
+  }
+  .tb-mid .btn small {
+    display: none;
+  }
+  .tb-right {
+    gap: 10px;
+    font-size: 13px;
+    flex-wrap: wrap;
+  }
+  .tb-stat b {
+    font-size: 15px;
+  }
+  .tb-stat small {
+    font-size: 10px;
+  }
+  .interest-hint {
+    font-size: 10px;
+    margin-left: 4px;
+  }
+
+  .game-main {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px 8px calc(14px + env(safe-area-inset-bottom, 0px));
+    max-width: 100%;
+    width: 100%;
+    margin: 0;
+    min-height: 0;
+  }
+  .center-col {
+    order: 1;
+    gap: 8px;
+    width: 100%;
+  }
+  .left-col {
+    order: 2;
+  }
+  .right-col {
+    order: 3;
+  }
+  .panel {
+    overflow: visible;
+    max-height: none;
+    padding: 8px 10px 10px;
+  }
+
+  .board-wrap {
+    flex: none;
+    width: 100%;
+    min-height: 0;
+    padding: 0;
+  }
+  #boardCanvas {
+    display: block;
+    margin: 0 auto;
+    width: 100% !important;
+    height: auto !important;
+    max-width: 100% !important;
+    /* 允许棋盘区域纵向滑动直接滚动页面（横向/点按仍交给棋盘交互处理） */
+    touch-action: pan-y;
+    -webkit-touch-callout: none;
+  }
+  #boardCanvas[data-mode='prepare'] {
+    width: min(100%, calc(54vh * 0.84)) !important;
+  }
+  .battle-hud {
+    top: 4px;
+    width: calc(100% - 8px);
+    max-width: 100%;
+    padding: 4px 8px;
+  }
+  .battle-title {
+    font-size: 12px;
+  }
+  .hud-btns {
+    gap: 4px;
+  }
+  .hud-btns .btn.tiny {
+    min-height: 34px;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+  .toast {
+    bottom: 6px;
+    font-size: 12px;
+    max-width: calc(100% - 16px);
+    white-space: normal;
+    text-align: center;
+  }
+
+  .shop-bar {
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px;
+  }
+  .shop-cards {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    width: 100%;
+  }
+  .shop-card {
+    height: 82px;
+    padding: 4px 2px 3px;
+  }
+  .card-top {
+    gap: 2px;
+    font-size: 9px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .card-cost {
+    width: 15px;
+    height: 15px;
+    font-size: 10px;
+  }
+  .card-class,
+  .card-key {
+    display: none;
+  }
+  .card-name {
+    font-size: 15px;
+    letter-spacing: 0;
+  }
+  .card-skill {
+    font-size: 9px;
+  }
+  .card-note {
+    font-size: 9px;
+    padding: 1px 0;
+  }
+  .card-avatar {
+    width: 22px;
+    height: 22px;
+    right: 2px;
+    bottom: 2px;
+  }
+  .shop-actions {
+    flex: none;
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .shop-actions .btn {
+    min-height: 40px;
+    padding: 6px 4px;
+    font-size: 12px;
+    justify-content: center;
+    gap: 4px;
+  }
+  .shop-actions .btn small {
+    display: none;
+  }
+  #btnDeploy {
+    grid-column: 1;
+  }
+  #btnSell {
+    grid-column: 2 / -1;
+  }
+
+  /* ---------- 弹窗 ---------- */
+  .overlay {
+    padding: 8px;
+    align-items: center;
+  }
+  .modal {
+    width: auto !important;
+    max-width: 100% !important;
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
+    padding: 14px 12px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .modal h2 {
+    font-size: 19px;
+    letter-spacing: 2px;
+  }
+  .modal-sub {
+    font-size: 11px;
+    margin-bottom: 10px;
+    line-height: 1.5;
+  }
+  .augment-cards {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .augment-card {
+    min-height: 0;
+    padding: 12px 10px;
+    gap: 6px;
+  }
+  .aug-art {
+    height: 64px;
+  }
+  .aug-title {
+    font-size: 17px;
+  }
+  .aug-desc {
+    font-size: 12px;
+    line-height: 1.55;
+  }
+  .aug-open-avatar {
+    width: 38px;
+    height: 38px;
+  }
+  .settle-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .settle-vs {
+    font-size: 13px;
+  }
+  .settle-pairs {
+    font-size: 11px;
+  }
+  .settle-box {
+    padding: 8px 10px;
+  }
+  .settle-box ul {
+    font-size: 12px;
+  }
+  .settle-modal .btn.primary {
+    width: 100%;
+  }
+  .settings-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .settings-actions .btn {
+    flex: 1 1 130px;
+    min-width: 0;
+    margin: 0;
+  }
+  .tooltip {
+    width: 280px;
+    max-width: calc(100vw - 16px);
+  }
+
+  /* ---------- 结算数据页 ---------- */
+  .result-screen {
+    padding: 12px 8px calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+  .result-card {
+    width: 100%;
+    padding: 14px 10px 16px;
+  }
+  .result-banner {
+    height: 96px;
+  }
+  .result-badge {
+    font-size: 19px;
+    padding: 5px 18px;
+    letter-spacing: 2px;
+  }
+  .result-title {
+    font-size: 21px;
+    letter-spacing: 1px;
+  }
+  .result-sub {
+    font-size: 12px;
+  }
+  .result-card h3 {
+    font-size: 12px;
+    letter-spacing: 2px;
+  }
+  .comp-row {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .comp-cell {
+    width: 66px;
+    height: 66px;
+  }
+  .comp-avatar {
+    width: 20px;
+    height: 20px;
+  }
+  .comp-name {
+    font-size: 14px;
+  }
+  .comp-star {
+    font-size: 9px;
+  }
+  .result-cols {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .result-box {
+    padding: 8px 10px 10px;
+  }
+  .rank-list {
+    font-size: 12px;
+  }
+  .result-actions {
+    margin-top: 16px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .result-actions .btn {
+    flex: 1 1 auto;
+  }
+
+  /* ---------- 图鉴 / 战绩 ---------- */
+  .codex-screen,
+  .history-screen {
+    padding: 12px 10px calc(28px + env(safe-area-inset-bottom, 0px));
+  }
+  .page-head {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    margin-bottom: 12px;
+  }
+  .page-head h2 {
+    font-size: 20px;
+    letter-spacing: 2px;
+  }
+  .page-sub {
+    margin-left: 0;
+    width: 100%;
+    font-size: 12px;
+  }
+  .codex-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .codex-card {
+    padding: 8px 8px;
+    min-height: 0;
+    gap: 5px;
+  }
+  .codex-top {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .codex-name {
+    font-size: 15px;
+  }
+  .codex-tags {
+    font-size: 10px;
+    gap: 4px;
+  }
+  .codex-avatar {
+    width: 56px;
+    height: 56px;
+  }
+  .codex-silhouette {
+    width: 56px;
+    height: 56px;
+  }
+  .codex-stats {
+    font-size: 10px;
+    gap: 1px 6px;
+  }
+  .codex-skill {
+    font-size: 11px;
+    line-height: 1.45;
+  }
+  .codex-meta,
+  .codex-hint {
+    font-size: 10px;
+  }
+  .history-wrap {
+    padding: 6px 8px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .history-table {
+    font-size: 12px;
+    min-width: 520px;
+  }
+  .history-table th,
+  .history-table td {
+    padding: 6px 6px;
+  }
+  .comp-cell-text {
+    max-width: 200px;
+  }
+
+  /* ---------- 立绘展示页 ---------- */
+  .portrait-screen {
+    gap: 14px;
+    padding: 18px 10px calc(16px + env(safe-area-inset-bottom, 0px));
+    min-height: 100vh;
+    min-height: 100dvh;
+    justify-content: flex-start;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .portrait-verdict {
+    font-size: 46px;
+    letter-spacing: 10px;
+    text-indent: 10px;
+  }
+  .portrait-sub {
+    font-size: 13px;
+    letter-spacing: 1px;
+  }
+  .portrait-row {
+    gap: 8px 6px;
+    max-width: 100%;
+  }
+  .portrait-frame {
+    width: 92px;
+    height: 123px;
+  }
+  .portrait-ph-mark {
+    width: 44px;
+    height: 44px;
+    line-height: 40px;
+    font-size: 22px;
+  }
+  .portrait-ph-sub {
+    font-size: 10px;
+  }
+  .portrait-star {
+    font-size: 10px;
+    left: 4px;
+    top: 4px;
+  }
+  .portrait-cost {
+    width: 16px;
+    height: 16px;
+    line-height: 16px;
+    font-size: 10px;
+  }
+  .portrait-name {
+    font-size: 14px;
+    letter-spacing: 1px;
+  }
+  .portrait-hint {
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+}
+
+@media (max-width: 640px) {
+  .diff-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .left-hint {
+    display: none;
+  }
+  .codex-screen,
+  .history-screen {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+}
+
+@media (max-width: 380px) {
+  .title-hero h1 {
+    font-size: 34px;
+    letter-spacing: 4px;
+  }
+  .codex-grid {
+    grid-template-columns: 1fr;
+  }
 }

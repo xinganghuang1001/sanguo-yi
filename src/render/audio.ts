@@ -157,11 +157,17 @@ export function sfx(name: SfxName): void {
 
 export type BgmScene = 'title' | 'prepare' | 'battle' | 'result';
 
+// GitHub Pages 部署时音频改走 jsDelivr CDN（GitHub Pages 在部分网络下极慢）；本地仍用相对路径
+const AUDIO_CDN_BASE =
+  typeof location !== 'undefined' && /\.github\.io$/i.test(location.hostname || '')
+    ? 'https://gcore.jsdelivr.net/gh/xinganghuang1001/sanguo-yi@gh-pages/'
+    : '';
+
 const BGM_SRC: Record<BgmScene, string> = {
-  title: 'audio/title.mp3',
-  prepare: 'audio/prepare.mp3',
-  battle: 'audio/battle.mp3',
-  result: 'audio/result.mp3',
+  title: `${AUDIO_CDN_BASE}audio/title.mp3`,
+  prepare: `${AUDIO_CDN_BASE}audio/prepare.mp3`,
+  battle: `${AUDIO_CDN_BASE}audio/battle.mp3`,
+  result: `${AUDIO_CDN_BASE}audio/result.mp3`,
 };
 
 const FADE_OUT_MS = 900;

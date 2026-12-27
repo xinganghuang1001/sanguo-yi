@@ -238,6 +238,7 @@ export class BoardRenderer {
     ) {
       this.ctx = setupCanvas(this.canvas, PREP_W, PREP_H);
     }
+    this.canvas.dataset.mode = 'prepare';
     const ctx = this.ctx;
     ctx.clearRect(0, 0, PREP_W, PREP_H);
     // 背景（像素棋盘底图 + 暗色遮罩保证可读性；未加载时回退纯色）
@@ -497,6 +498,7 @@ export class BattleReplay {
   start(battle: BattleResult, onFinish: () => void, opts: ReplayOptions): void {
     this.stop();
     this.ctx = setupCanvas(this.canvas, BAT_W, BAT_H);
+    this.canvas.dataset.mode = 'battle';
     this.speed = opts.speed;
     this.damageNumbers = opts.damageNumbers;
     this.soundEnabled = opts.sound !== false;
