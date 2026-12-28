@@ -1592,9 +1592,19 @@ button {
 /* ---------- 玩法扩展样式 ---------- */
 
 .title-actions {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-  align-items: center;
+  align-items: stretch;
+  width: 100%;
+}
+
+.title-actions .btn {
+  width: 100%;
+  min-width: 0;
+  padding-left: 12px;
+  padding-right: 12px;
+  white-space: nowrap;
 }
 
 .daily-btn {
@@ -1603,12 +1613,23 @@ button {
   letter-spacing: 1px;
 }
 
+/* 每日挑战：主文案在上、日期标签在下，单行不折行 */
+.title-actions .daily-btn {
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 9px;
+  padding-bottom: 9px;
+  line-height: 1.2;
+}
+
 .daily-btn small {
   color: var(--dim);
   font-size: 10px;
   border: 1px solid var(--line);
   border-radius: 4px;
   padding: 0 4px;
+  white-space: nowrap;
+  line-height: 15px;
 }
 
 .tb-streak {
@@ -3749,6 +3770,7 @@ input {
     line-height: 1.5;
   }
   .title-actions {
+    display: flex;
     width: 100%;
     flex-wrap: wrap;
     justify-content: center;
@@ -3756,6 +3778,16 @@ input {
   }
   .title-actions .btn {
     flex: 1 1 auto;
+    width: auto;
+    padding-left: 10px;
+    padding-right: 10px;
+    white-space: normal;
+  }
+  .title-actions .daily-btn {
+    flex-direction: row;
+    gap: 6px;
+    padding-top: 12px;
+    padding-bottom: 12px;
   }
   .title-links {
     width: 100%;

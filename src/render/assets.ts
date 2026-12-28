@@ -6,8 +6,8 @@
 // 2) 使用固定的素材版本 tag（而非可变的 @gh-pages 分支）避免 jsDelivr 长期缓存旧图；
 // 3) 所有 URL 统一追加 ?v=<版本号>，强制浏览器与 CDN 在每次发版后拉取新素材。
 const GH_PAGES_USER = (typeof location !== 'undefined' ? location.hostname || '' : '').split('.')[0];
-const ASSET_VERSION = '1.3.0';
-const ASSET_CDN_TAG = 'v1.3.0-assets';
+const ASSET_VERSION = '1.3.1';
+const ASSET_CDN_TAG = 'v1.3.1-assets';
 const GH_PAGES_PIXEL_CDN = `https://gcore.jsdelivr.net/gh/${GH_PAGES_USER}/sanguo-yi@${ASSET_CDN_TAG}/assets/pixel`;
 const IS_GH_PAGES =
   typeof location !== 'undefined' && /\.github\.io$/i.test(location.hostname || '');
