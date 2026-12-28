@@ -1771,13 +1771,13 @@ button {
   pointer-events: none;
 }
 
-/* 商店武器卡：右上角立绘 + 稀有度边框（与武将卡同尺寸） */
+/* 商店武器卡：右上角立绘 + 稀有度边框（与武将卡同尺寸，名称与属性左让避免遮挡） */
 .card-weapon-art {
   position: absolute;
-  right: 4px;
-  top: 20px;
-  width: 34px;
-  height: 34px;
+  right: 3px;
+  top: 21px;
+  width: 26px;
+  height: 26px;
   object-fit: cover;
   image-rendering: pixelated;
   border: 1px solid rgba(255, 209, 102, 0.4);
@@ -1852,12 +1852,41 @@ button {
   color: var(--cost, #fff);
 }
 
+.shop-card.weapon .card-name {
+  max-width: calc(100% - 30px);
+  align-self: flex-start;
+  margin-left: 2px;
+  font-size: 13px;
+  letter-spacing: 0;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shop-card.weapon .card-top {
+  max-width: calc(100% - 30px);
+  align-self: flex-start;
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
 .shop-card.weapon .card-skill {
-  max-width: 100%;
+  max-width: calc(100% - 30px);
+  align-self: flex-start;
+  margin-left: 2px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: #c9bde8;
+}
+
+.shop-card.weapon .card-note {
+  padding-left: 2px;
+  padding-right: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .trait-icon {
@@ -4341,7 +4370,7 @@ input {
     margin-bottom: 10px;
   }
   .codex-tab {
-    flex: 1 1 auto;
+    flex: 1 1 calc(33.33% - 6px);
     min-height: 38px;
     padding: 6px 10px;
     font-size: 13px;
@@ -4976,7 +5005,7 @@ input {
 /* 图鉴移动端适配 */
 @media (max-width: 1024px) {
   .codex-tab {
-    flex: 1 1 calc(50% - 6px);
+    flex: 1 1 calc(33.33% - 6px);
     min-width: 0;
   }
   .codex-avatar-btn {
@@ -5045,11 +5074,465 @@ input {
 }
 
 @media (max-width: 1024px) {
-  /* 手机端：商店武器卡立绘缩小，避免遮挡文字 */
+  /* 手机端：商店武器卡立绘靠右上角，名称与属性占满整行单行显示 */
   .card-weapon-art {
-    width: 24px;
-    height: 24px;
-    top: 18px;
+    width: 18px;
+    height: 18px;
+    top: 3px;
     right: 2px;
+  }
+  .shop-card.weapon .card-top {
+    max-width: calc(100% - 22px);
+    margin-left: 2px;
+  }
+  .shop-card.weapon .card-name {
+    max-width: 100%;
+    margin-left: 0;
+    font-size: 11px;
+    line-height: 1.25;
+  }
+  .shop-card.weapon .card-skill {
+    max-width: 100%;
+    margin-left: 0;
+  }
+}
+
+/* ==================================================================
+   典故羁绊（人物关系，v1.3.0 预留）
+   ================================================================== */
+.bond-empty {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--dim);
+  padding: 4px 2px;
+}
+
+.bond-row {
+  padding: 6px 7px 6px;
+  background: #2e2850;
+  border: 2px solid #3a3268;
+  border-left: 4px solid #3a3268;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 6px;
+  cursor: default;
+}
+
+.bond-row.active {
+  background: #3a315f;
+  border: 2px solid var(--px-gold);
+  border-left: 4px solid var(--px-gold);
+}
+
+.bond-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bond-icon-wrap {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #1a1430;
+  border: 2px solid var(--px-ink);
+  overflow: hidden;
+}
+
+.bond-icon {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+
+.bond-icon-ph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--px-gold);
+}
+
+.bond-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff8e6;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bond-state {
+  margin-left: auto;
+  flex: none;
+  font-size: 10px;
+  color: var(--dim);
+}
+
+.bond-row.active .bond-state {
+  color: var(--px-gold);
+}
+
+.bond-units {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.bond-unit {
+  font-size: 10px;
+  padding: 0 5px;
+  line-height: 16px;
+  border: 1px solid #4a4180;
+  background: #221d40;
+  color: var(--dim);
+}
+
+.bond-unit.have {
+  color: #fff8e6;
+  border-color: var(--px-edge-hi);
+  background: #342d5c;
+}
+
+.bond-unit.lack {
+  opacity: 0.55;
+  border-style: dashed;
+}
+
+.bond-desc {
+  font-size: 10px;
+  line-height: 1.5;
+  color: #b7aed6;
+}
+
+.bond-row.active .bond-desc {
+  color: #e6dcc4;
+}
+
+/* 典故信息卡 */
+.tt-bond {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.16);
+}
+.tt-bond-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.tt-bond-art,
+.tt-bond-art-ph {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  object-fit: cover;
+  background: #1a1430;
+  border: 2px solid var(--px-ink);
+  box-shadow: 2px 2px 0 var(--px-shadow);
+  image-rendering: pixelated;
+  color: var(--px-gold);
+  font-size: 20px;
+  font-weight: 700;
+}
+.tt-bond-info {
+  flex: 1;
+  min-width: 0;
+}
+.tt-bond-units {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--dim);
+}
+.tt-bond-units span {
+  padding: 0 5px;
+  border: 1px solid var(--px-edge);
+  background: #221d40;
+}
+.tt-bond-story {
+  margin-top: 4px;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--dim);
+}
+.tt-bond-status {
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--dim);
+}
+.tt-bond-status.active {
+  color: var(--px-gold);
+}
+
+/* 图鉴·典故羁绊页 */
+.bond-codex-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 10px;
+}
+.bond-codex-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 10px 9px;
+  background: #2a2447;
+  border: 2px solid var(--px-ink);
+  box-shadow:
+    inset 0 0 0 2px #3d3669,
+    3px 3px 0 var(--px-shadow);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    transform 0.1s ease;
+}
+.bond-codex-card:hover,
+.bond-codex-card:focus-visible {
+  background: #332c58;
+  border-color: var(--px-gold);
+  outline: none;
+}
+.bond-codex-card:hover .bond-codex-art-img,
+.bond-codex-card:focus-visible .bond-codex-art-img {
+  transform: scale(1.06);
+}
+.bond-codex-card:active {
+  transform: translateY(1px);
+}
+.bond-codex-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.bond-codex-art {
+  position: relative;
+  flex: none;
+  width: 84px;
+  height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1a1430;
+  border: 2px solid var(--px-ink);
+  border-top: 4px solid var(--px-gold);
+  overflow: hidden;
+}
+.bond-codex-art-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+  transition: transform 0.18s ease;
+}
+.bond-codex-art-ph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--px-gold);
+  font-size: 28px;
+  font-weight: 700;
+}
+.bond-codex-zoom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 1px 0;
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+  color: #fff8e6;
+  background: rgba(15, 12, 32, 0.82);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
+}
+.bond-codex-card:hover .bond-codex-zoom,
+.bond-codex-card:focus-visible .bond-codex-zoom {
+  opacity: 1;
+}
+.bond-codex-title {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+.bond-codex-name {
+  font-size: 17px;
+  font-weight: 700;
+  color: #fff8e6;
+}
+.bond-codex-units {
+  font-size: 11px;
+  color: var(--px-gold);
+}
+.bond-codex-more {
+  font-size: 11px;
+  color: #9d93c4;
+}
+.bond-codex-card:hover .bond-codex-more,
+.bond-codex-card:focus-visible .bond-codex-more {
+  color: var(--px-gold);
+}
+.bond-codex-desc {
+  font-size: 12px;
+  color: #d6cdea;
+}
+.bond-codex-story {
+  font-size: 11px;
+  color: var(--dim);
+}
+
+/* 典故羁绊详情弹窗 */
+.bond-detail-modal .codex-detail-body {
+  grid-template-columns: 340px minmax(0, 1fr);
+}
+.bond-detail-portrait {
+  aspect-ratio: 1 / 1;
+  min-height: 0;
+}
+.bond-detail-portrait .bond-detail-img {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: contain;
+}
+.bond-detail-portrait .codex-detail-portrait-ph {
+  min-height: 0;
+  height: 100%;
+}
+.bond-detail-tags {
+  flex-wrap: wrap;
+}
+.bond-detail-tags i {
+  padding: 1px 6px;
+  border: 1px solid var(--px-edge);
+  background: #221d40;
+  color: #cfc6ee;
+  font-size: 11px;
+}
+.bond-detail-units {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  background: #241f42;
+  border: 2px solid var(--px-ink);
+}
+.bond-detail-label {
+  font-size: 12px;
+  color: var(--dim);
+}
+.bond-detail-unit {
+  padding: 1px 9px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff8e6;
+  background: #342d5c;
+  border: 2px solid var(--px-edge-hi);
+}
+.bond-detail-effect {
+  font-size: 13px;
+  line-height: 1.7;
+}
+.bond-detail-story {
+  font-size: 12px;
+  line-height: 1.65;
+  color: #cfc6ee;
+  padding: 8px 10px;
+  background: #241f42;
+  border: 2px solid var(--px-ink);
+}
+.bond-detail-story b {
+  color: var(--px-gold);
+}
+.bond-detail-rule {
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--dim);
+}
+
+@media (max-width: 1024px) {
+  .bond-codex-grid {
+    grid-template-columns: 1fr;
+  }
+  .bond-codex-card {
+    padding: 8px;
+    gap: 5px;
+  }
+  .bond-codex-art {
+    width: 68px;
+    height: 68px;
+  }
+  .bond-codex-name {
+    font-size: 16px;
+  }
+  .bond-codex-desc,
+  .bond-codex-story {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .bond-codex-zoom {
+    display: none;
+  }
+  .bond-detail-modal {
+    width: calc(100vw - 16px);
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+  .bond-detail-modal .codex-detail-body {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .bond-detail-portrait {
+    width: min(100%, 300px);
+    max-height: 38vh;
+    margin: 0 auto;
+  }
+  .bond-detail-effect,
+  .bond-detail-story {
+    font-size: 12px;
+  }
+  .bond-detail-unit {
+    padding: 1px 7px;
+  }
+}
+
+@media (max-width: 640px) {
+  .bond-detail-portrait {
+    width: min(100%, 230px);
+    max-height: 32vh;
+  }
+}
+
+@media (hover: none) {
+  .bond-codex-zoom {
+    display: none;
   }
 }

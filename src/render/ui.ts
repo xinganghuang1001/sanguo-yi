@@ -6,6 +6,8 @@ import {
   FACTION_NAMES,
   MAX_LEVEL,
   STAR_MULT,
+  STORY_BOND_LIST,
+  STORY_BOND_MAP,
   TRAIT_LIST,
   UNIT_LIST,
   UNIT_MAP,
@@ -15,6 +17,11 @@ import {
   WEAPON_RARITY_NAMES,
   weaponPrice,
 } from '../core/content';
+import {
+  computeActiveStoryBonds,
+  missingStoryBondUnits,
+  storyBondUnitNames,
+} from '../core/storyBonds';
 import {
   describeShopSlot,
   findWeaponHolder,
@@ -45,7 +52,7 @@ import type {
   WeaponDef,
 } from '../core/types';
 import { COST_COLORS } from './board';
-import { avatarUrl, cardUrl, emblemUrl, portraitUrl, resultUrl, weaponArtUrl } from './assets';
+import { avatarUrl, cardUrl, emblemUrl, portraitUrl, resultUrl, storyBondArtUrl, weaponArtUrl } from './assets';
 
 export function esc(s: string): string {
   return s.replace(/[&<>"']/g, (ch) => {
@@ -341,6 +348,145 @@ export function traitsPanelHtml(unitDefIds: string[]): string {  const traits = 
       </div>`;
     })
     .join('');
+}
+
+/** 典故羁绊信息卡（悬停 / 点按） */
+export function storyBondTooltipHtml(bondId: string, unitDefIds?: string[]): string {
+  const b = STORY_BOND_MAP[bondId];
+  if (!b) return '';
+  const names = storyBondUnitNames(b);
+  const active = unitDefIds ? missingStoryBondUnits(unitDefIds, b).length === 0 : false;
+  const art =
+    b.artStatus === 'ready'
+      ? `<img class="tt-bond-art" src="${storyBondArtUrl(b.artKey)}" alt="" loading="lazy" draggable="false" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex'" /><span class="tt-bond-art-ph" style="display:none">典</span>`
+      : '<span class="tt-bond-art-ph">典</span>';
+  const status = unitDefIds
+    ? active
+      ? '<div class="tt-bond-status active">已激活</div>'
+      : `<div class="tt-bond-status">未激活：还需 ${
+          missingStoryBondUnits(unitDefIds, b)
+            .map((id) => UNIT_MAP[id]?.name ?? id)
+            .join('、')
+        }</div>`
+    : '';
+  return `<div class="tt-bond">
+    <div class="tt-bond-head">
+      ${art}
+      <div class="tt-bond-info">
+        <div class="tt-title"><b>${esc(b.name)}</b></div>
+        <div class="tt-bond-units">${names.map((n) => `<span>${esc(n)}</span>`).join('')}</div>
+      </div>
+    </div>
+    <div class="tt-skill">${esc(b.desc)}</div>
+    <div class="tt-bond-story">${esc(b.story)}</div>
+    ${status}
+  </div>`;
+}
+
+/** 准备阶段右侧「典故羁绊」面板：只显示与当前场上阵容相关的典故（已激活的置顶） */
+export function storyBondsPanelHtml(unitDefIds: string[]): string {
+  const activeIds = new Set(computeActiveStoryBonds(unitDefIds).map((b) => b.id));
+  const present = new Set(unitDefIds);
+  // 与场上武将相关（含已激活或已有至少 1 名成员）的典故
+  const relevant = STORY_BOND_LIST.filter(
+    (b) => activeIds.has(b.id) || b.unitIds.some((id) => present.has(id))
+  ).sort((a, b) => Number(activeIds.has(b.id)) - Number(activeIds.has(a.id)));
+  if (!relevant.length) {
+    return `<div class="bond-empty">同时上阵特定武将可触发典故羁绊（如刘关张·桃园三结义）。</div>`;
+  }
+  return relevant
+    .map((b) => {
+      const active = activeIds.has(b.id);
+      const names = storyBondUnitNames(b);
+      const missing = missingStoryBondUnits(unitDefIds, b);
+      const unitTags = b.unitIds
+        .map((id, i) => {
+          const has = present.has(id);
+          return `<span class="bond-unit ${has ? 'have' : 'lack'}">${esc(names[i])}</span>`;
+        })
+        .join('');
+      const art =
+        b.artStatus === 'ready'
+          ? `<img class="bond-icon" src="${storyBondArtUrl(b.artKey)}" alt="" loading="lazy" draggable="false" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex'" />`
+          : '';
+      return `<div class="bond-row ${active ? 'active' : ''}" data-bond="${b.id}">
+        <div class="bond-head">
+          <span class="bond-icon-wrap">${art}<span class="bond-icon-ph"${art ? ' style="display:none"' : ''}>典</span></span>
+          <span class="bond-name">${esc(b.name)}</span>
+          <span class="bond-state">${active ? '已激活' : `差 ${missing.length} 人`}</span>
+        </div>
+        <div class="bond-units">${unitTags}</div>
+        <div class="bond-desc">${esc(b.desc)}</div>
+      </div>`;
+    })
+    .join('');
+}
+
+/** 图鉴·典故羁绊页：缩略图列表，点击卡片打开详情弹窗查看大图与效果说明 */
+export function storyBondsCodexHtml(): string {
+  return `<div class="codex-bonds">
+    <div class="bond-codex-grid">
+      ${STORY_BOND_LIST.map((b) => {
+        const names = storyBondUnitNames(b);
+        const art =
+          b.artStatus === 'ready'
+            ? `<img class="bond-codex-art-img" src="${storyBondArtUrl(b.artKey)}" alt="${esc(b.name)}" loading="lazy" draggable="false" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'" />`
+            : '';
+        return `<button class="bond-codex-card" type="button" data-bond-detail="${b.id}" aria-label="查看 ${esc(b.name)} 立绘与效果">
+          <span class="bond-codex-head">
+            <span class="bond-codex-art">${art}<span class="bond-codex-art-ph"${art ? ' style="display:none"' : ''}>${esc(b.name.slice(0, 1))}</span><span class="bond-codex-zoom">点击查看</span></span>
+            <span class="bond-codex-title">
+              <b class="bond-codex-name">${esc(b.name)}</b>
+              <small class="bond-codex-units">${names.map((n) => esc(n)).join(' · ')}</small>
+              <span class="bond-codex-more">立绘与效果 ›</span>
+            </span>
+          </span>
+          <span class="bond-codex-desc">${esc(b.desc)}</span>
+          <span class="bond-codex-story">${esc(b.story)}</span>
+        </button>`;
+      }).join('')}
+    </div>
+    <div class="codex-note">典故羁绊独立于阵营 / 职业羁绊：所需武将同时上阵即自动激活，可与阵营、职业羁绊叠加；同名武将只计 1 次。点击卡片可查看立绘与完整效果说明。</div>
+  </div>`;
+}
+
+/** 典故羁绊详情弹窗：大图立绘 + 所需武将 + 效果说明 + 演义典故 */
+export function storyBondDetailModalHtml(bondId: string): string {
+  const b = STORY_BOND_MAP[bondId];
+  if (!b) return '';
+  const names = storyBondUnitNames(b);
+  const tags = (b.tags ?? []).map((t) => `<i>${esc(t)}</i>`).join('');
+  const art =
+    b.artStatus === 'ready'
+      ? `<img class="codex-detail-portrait-img bond-detail-img" src="${storyBondArtUrl(b.artKey)}" alt="${esc(b.name)} 立绘" loading="lazy" draggable="false" onerror="this.style.display='none'; if (this.nextElementSibling) this.nextElementSibling.style.display='flex'" />`
+      : '';
+  return `<div class="codex-modal-backdrop" data-codex-backdrop="1">
+    <div class="modal codex-detail-modal bond-detail-modal" role="dialog" aria-modal="true" aria-label="${esc(b.name)} 详情">
+      <div class="codex-detail-head">
+        <div class="codex-detail-title">
+          <b style="color:#fff8e6">${esc(b.name)}</b>
+          ${tags ? `<span class="codex-detail-tags bond-detail-tags">${tags}</span>` : ''}
+        </div>
+        <button class="btn tiny" type="button" data-close-unit-detail>关闭</button>
+      </div>
+      <div class="codex-detail-body">
+        <div class="codex-detail-portrait bond-detail-portrait">
+          ${art}
+          <span class="codex-detail-portrait-ph"${art ? ' style="display:none"' : ''}>${esc(b.name)}</span>
+        </div>
+        <div class="codex-detail-info">
+          <div class="bond-detail-units">
+            <span class="bond-detail-label">所需武将</span>
+            ${names.map((n) => `<span class="bond-detail-unit">${esc(n)}</span>`).join('')}
+          </div>
+          <div class="codex-detail-skill bond-detail-effect"><b>羁绊效果</b>：${esc(b.desc)}</div>
+          <div class="bond-detail-story"><b>演义典故</b>：${esc(b.story)}</div>
+          <div class="bond-detail-rule">所需武将同时上阵即自动激活；可与阵营 / 职业羁绊叠加，同名武将只计 1 次。</div>
+        </div>
+      </div>
+      <div class="codex-detail-foot">点击背景或按 Esc 关闭</div>
+    </div>
+  </div>`;
 }
 
 export function standingsHtml(state: GameState): string {

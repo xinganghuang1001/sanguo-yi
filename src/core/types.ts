@@ -51,6 +51,25 @@ export interface AugmentDef {
   params: Record<string, number | string>;
 }
 
+// ---------- 典故羁绊（人物关系） ----------
+
+export interface StoryBondDef {
+  id: string;
+  name: string;
+  /** 对应《三国演义》典故简介 */
+  story: string;
+  /** 需要同时上阵的不同武将 id（全部满足时激活，同名武将只计 1 次） */
+  unitIds: string[];
+  /** 效果描述（展示用，包含数值与触发条件） */
+  desc: string;
+  /** 效果参数，由 storyBonds.ts 的效果处理器读取 */
+  params: Record<string, number | string | boolean>;
+  /** 典故羁绊立绘资源键；立绘未到位时 artStatus 为 pending */
+  artKey: string;
+  artStatus: 'pending' | 'ready';
+  tags?: string[];
+}
+
 export interface AiDef {
   id: string;
   name: string;
@@ -316,6 +335,10 @@ export interface CombatUnit {
   weaponEffectId: string | null;
   /** 护盾存在期间护甲加成（曹仁专属） */
   shieldArmorPct: number;
+  /** 当前生效的典故羁绊 id（该单位作为成员参与） */
+  storyBonds: string[];
+  /** 典故羁绊的一次性触发标记（按羁绊 id 记录，每场战斗重置） */
+  bondFlags: Record<string, boolean>;
   shields: ShieldEntry[];
   effects: EffectEntry[];
   burn: BurnState | null;

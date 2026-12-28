@@ -5,6 +5,7 @@ import {
   AUGMENT_LIST,
   POOL_BY_COST,
   SHOP_ODDS,
+  STORY_BOND_LIST,
   TRAIT_LIST,
   UNIT_LIST,
   UNIT_MAP,
@@ -173,6 +174,46 @@ export function validateData(): string[] {
     if (!exclusiveUnits.has(u.id)) errors.push(`武将 ${u.id} 缺少专属武器`);
   }
 
+  // ---- story bonds（人物关系典故羁绊） ----
+  if (STORY_BOND_LIST.length < 8) {
+    errors.push(`典故羁绊数量应不少于 8，实际 ${STORY_BOND_LIST.length}`);
+  }
+  const bondIds = new Set<string>();
+  const bondArtKeys = new Set<string>();
+  for (const b of STORY_BOND_LIST) {
+    const tag = `storyBonds[${b.id ?? '?'}]`;
+    if (!b.id || bondIds.has(b.id)) errors.push(`${tag} id 缺失或重复`);
+    bondIds.add(b.id);
+    if (!b.name) errors.push(`${tag} 缺少 name`);
+    if (!b.story) errors.push(`${tag} 缺少 story`);
+    if (!b.desc) errors.push(`${tag} 缺少 desc`);
+    if (!Array.isArray(b.unitIds) || b.unitIds.length < 2) {
+      errors.push(`${tag} unitIds 至少需要 2 名武将`);
+    } else {
+      if (new Set(b.unitIds).size !== b.unitIds.length) {
+        errors.push(`${tag} unitIds 含重复武将`);
+      }
+      for (const id of b.unitIds) {
+        if (!UNIT_MAP[id]) errors.push(`${tag} 含未知武将 ${id}`);
+      }
+    }
+    if (!b.params || typeof b.params !== 'object') {
+      errors.push(`${tag} params 缺失`);
+    } else {
+      for (const [k, v] of Object.entries(b.params)) {
+        if (typeof v !== 'number' && typeof v !== 'boolean' && typeof v !== 'string') {
+          errors.push(`${tag} params.${k} 类型非法`);
+        }
+      }
+    }
+    if (!b.artKey) errors.push(`${tag} 缺少 artKey`);
+    else if (bondArtKeys.has(b.artKey)) errors.push(`${tag} artKey 重复: ${b.artKey}`);
+    else bondArtKeys.add(b.artKey);
+    if (b.artStatus !== 'pending' && b.artStatus !== 'ready') {
+      errors.push(`${tag} artStatus 非法: ${b.artStatus}`);
+    }
+  }
+
   // ---- pool ----
   for (let c = 1; c <= 5; c++) {
     if (!POOL_BY_COST[c]) errors.push(`缺少 ${c} 费卡池配置`);
@@ -276,6 +317,6 @@ if (isMain) {
     for (const e of errors) console.error(' - ' + e);
     process.exit(1);
   } else {
-    console.log('数据校验通过：20 武将 / 20 武器 / 7 羁绊 / 15 强化 / 6 档商店概率 / 7 AI / 4 模板。');
+    console.log(`数据校验通过：20 武将 / 20 武器 / ${STORY_BOND_LIST.length} 典故羁绊 / 7 羁绊 / 15 强化 / 6 档商店概率 / 7 AI / 4 模板。`);
   }
 }

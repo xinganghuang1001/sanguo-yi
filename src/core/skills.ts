@@ -355,7 +355,7 @@ export const SKILL_HANDLERS: Record<string, SkillHandler> = {
       sourceUid: caster.uid,
       skillId: 'diaochan_sow',
     });
-    ctx.applyEffect(target, 'vulnerable', p.silenceDuration, {
+    ctx.applyEffect(target, 'vulnerable', p.vulnerableDuration ?? p.silenceDuration, {
       percent: p.vulnerable,
       sourceUid: caster.uid,
       skillId: 'diaochan_sow',

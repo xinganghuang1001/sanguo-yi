@@ -2,12 +2,14 @@ import unitsJson from '../data/units.json';
 import traitsJson from '../data/traits.json';
 import augmentsJson from '../data/augments.json';
 import weaponsJson from '../data/weapons.json';
+import storyBondsJson from '../data/storyBonds.json';
 import shopOddsJson from '../data/shopOdds.json';
 import aiJson from '../data/ai.json';
 import aiTemplatesJson from '../data/aiTemplates.json';
 import {
   type AiDef,
   type AugmentDef,
+  type StoryBondDef,
   type TraitDef,
   type UnitDef,
   type TemplateId,
@@ -23,6 +25,11 @@ export const UNIT_MAP: Record<string, UnitDef> = Object.fromEntries(UNIT_LIST.ma
 export const WEAPON_LIST: WeaponDef[] = weaponsJson as unknown as WeaponDef[];
 export const WEAPON_MAP: Record<string, WeaponDef> = Object.fromEntries(
   WEAPON_LIST.map((w) => [w.id, w])
+);
+
+export const STORY_BOND_LIST: StoryBondDef[] = storyBondsJson as unknown as StoryBondDef[];
+export const STORY_BOND_MAP: Record<string, StoryBondDef> = Object.fromEntries(
+  STORY_BOND_LIST.map((b) => [b.id, b])
 );
 
 export const TRAIT_LIST: TraitDef[] = traitsJson as unknown as TraitDef[];

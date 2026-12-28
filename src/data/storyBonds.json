@@ -1,0 +1,306 @@
+[
+  {
+    "id": "bond_taoyuan",
+    "name": "桃园三结义",
+    "story": "刘备、关羽、张飞于桃园焚香结义，誓同生死，共扶汉室。",
+    "unitIds": [
+      "liubei",
+      "guanyu",
+      "zhangfei"
+    ],
+    "desc": "刘备、关羽、张飞同时上阵：三人攻击力 +1.5%、生命上限 +1.2%；结义兄弟中首次有人阵亡时，其余存活兄弟回复 2.5% 最大生命，并获得 1.5% 攻速持续 4 秒。",
+    "params": {
+      "atkPct": 0.015,
+      "hpPct": 0.012,
+      "siblingHealPct": 0.025,
+      "siblingAsPct": 0.015,
+      "siblingAsDuration": 4
+    },
+    "artKey": "bond_taoyuan",
+    "artStatus": "ready",
+    "tags": [
+      "蜀",
+      "结义",
+      "特殊机制"
+    ]
+  },
+  {
+    "id": "bond_chibi",
+    "name": "火烧赤壁",
+    "story": "诸葛亮借东风，周瑜火攻，赤壁一战大破曹军。",
+    "unitIds": [
+      "zhouyu",
+      "zhugeliang"
+    ],
+    "desc": "周瑜与诸葛亮同时上阵：两人技能强度 +5%；两人施放技能命中敌人时，附加 2 秒灼烧（每秒 9 真实伤害）。",
+    "params": {
+      "skillPower": 0.05,
+      "burnDps": 9,
+      "burnDuration": 2
+    },
+    "artKey": "bond_chibi",
+    "artStatus": "ready",
+    "tags": [
+      "吴",
+      "蜀",
+      "火攻",
+      "特殊机制"
+    ]
+  },
+  {
+    "id": "bond_fuci",
+    "name": "父慈子孝",
+    "story": "吕布拜董卓为义父，后因貂蝉反目，终杀董卓。",
+    "unitIds": [
+      "dongzhuo",
+      "lvbu"
+    ],
+    "desc": "董卓与吕布同时上阵：董卓获得相当于 5% 最大生命的护盾与 3% 吸血，吕布攻击力 +6%；两人中任意一人阵亡时，另一人攻击力 +8%（持续至战斗结束）。",
+    "params": {
+      "shieldPct": 0.05,
+      "lifesteal": 0.03,
+      "lvbuAtkPct": 0.06,
+      "rageAtkPct": 0.08
+    },
+    "artKey": "bond_fuci",
+    "artStatus": "ready",
+    "tags": [
+      "群",
+      "特殊机制"
+    ]
+  },
+  {
+    "id": "bond_lianhuan",
+    "name": "连环计",
+    "story": "王允设连环计，貂蝉周旋于董卓、吕布之间，离间二人。",
+    "unitIds": [
+      "diaochan",
+      "lvbu",
+      "dongzhuo"
+    ],
+    "desc": "貂蝉、吕布、董卓同时上阵：貂蝉「离间」的眩晕与沉默时间 +0.09 秒；被眩晕或沉默的敌人受到吕布与董卓的伤害 +5%。",
+    "params": {
+      "ccBonus": 0.09,
+      "controlledDmgBonus": 0.05
+    },
+    "artKey": "bond_lianhuan",
+    "artStatus": "ready",
+    "tags": [
+      "群",
+      "控制",
+      "特殊机制"
+    ]
+  },
+  {
+    "id": "bond_kurou",
+    "name": "周瑜打黄盖",
+    "story": "一个愿打，一个愿挨；黄盖行苦肉计诈降曹操，火烧赤壁。",
+    "unitIds": [
+      "zhouyu",
+      "huanggai"
+    ],
+    "desc": "周瑜与黄盖同时上阵：周瑜技能强度 +3%、初始法力 +2；黄盖受到伤害 -2%。",
+    "params": {
+      "zhouyuSkillPower": 0.03,
+      "zhouyuManaStart": 2,
+      "huanggaiDmgReduce": 0.02
+    },
+    "artKey": "bond_kurou",
+    "artStatus": "ready",
+    "tags": [
+      "吴",
+      "苦肉计"
+    ]
+  },
+  {
+    "id": "bond_sangu",
+    "name": "三顾茅庐",
+    "story": "刘备三顾茅庐，诸葛亮隆中对策，出山辅佐。",
+    "unitIds": [
+      "liubei",
+      "zhugeliang"
+    ],
+    "desc": "刘备与诸葛亮同时上阵：诸葛亮初始法力 +2、技能强度 +1.5%；刘备「仁德」治疗量 +2.5%。",
+    "params": {
+      "manaStart": 2,
+      "skillPower": 0.015,
+      "healPct": 0.025
+    },
+    "artKey": "bond_sangu",
+    "artStatus": "ready",
+    "tags": [
+      "蜀",
+      "辅助"
+    ]
+  },
+  {
+    "id": "bond_qingmei",
+    "name": "青梅煮酒",
+    "story": "曹操与刘备青梅煮酒论英雄，曹操指刘备为天下英雄。",
+    "unitIds": [
+      "caocao",
+      "liubei"
+    ],
+    "desc": "曹操与刘备同时上阵：两人生命上限 +4%、攻击力 +3%；战斗开始时两人获得 30 护盾。",
+    "params": {
+      "hpPct": 0.04,
+      "atkPct": 0.03,
+      "shield": 30
+    },
+    "artKey": "bond_qingmei",
+    "artStatus": "ready",
+    "tags": [
+      "魏",
+      "蜀"
+    ]
+  },
+  {
+    "id": "bond_lianyin",
+    "name": "孙刘联姻",
+    "story": "孙权以妹孙尚香嫁刘备，甘露寺招亲，孙刘结盟。",
+    "unitIds": [
+      "liubei",
+      "sunshangxiang"
+    ],
+    "desc": "刘备与孙尚香同时上阵：两人攻速 +4%、攻击力 +3%；孙尚香射程 +1。",
+    "params": {
+      "asPct": 0.04,
+      "atkPct": 0.03,
+      "rangeBonus": 1
+    },
+    "artKey": "bond_lianyin",
+    "artStatus": "ready",
+    "tags": [
+      "蜀",
+      "吴"
+    ]
+  },
+  {
+    "id": "bond_yuanmen",
+    "name": "辕门射戟",
+    "story": "吕布辕门射戟，一箭解刘备与纪灵之争。",
+    "unitIds": [
+      "lvbu",
+      "liubei"
+    ],
+    "desc": "吕布与刘备同时上阵：吕布攻击力 +1.5%、暴击率 +1.5%；刘备受到伤害 -1.5%。",
+    "params": {
+      "lvbuAtkPct": 0.015,
+      "lvbuCritChance": 0.015,
+      "liubeiDmgReduce": 0.015
+    },
+    "artKey": "bond_yuanmen",
+    "artStatus": "ready",
+    "tags": [
+      "群",
+      "蜀"
+    ]
+  },
+  {
+    "id": "bond_huarong",
+    "name": "华容道",
+    "story": "赤壁兵败，曹操走华容道，关羽念旧情义释曹操。",
+    "unitIds": [
+      "guanyu",
+      "caocao"
+    ],
+    "desc": "关羽与曹操同时上阵：曹操攻击力 +3%；关羽首次受到致命伤害时免死并保留 1 点生命，随后获得 2 秒 12% 减伤（每场一次）。",
+    "params": {
+      "caocaoAtkPct": 0.03,
+      "wardDuration": 2,
+      "wardDmgReduce": 0.12
+    },
+    "artKey": "bond_huarong",
+    "artStatus": "ready",
+    "tags": [
+      "蜀",
+      "魏",
+      "特殊机制"
+    ]
+  },
+  {
+    "id": "bond_changsha",
+    "name": "战长沙",
+    "story": "关羽战长沙，义释黄忠，黄忠百步穿杨。",
+    "unitIds": [
+      "guanyu",
+      "huangzhong"
+    ],
+    "desc": "关羽与黄忠同时上阵：两人暴击率 +2.5%、暴击伤害 +2.5%。",
+    "params": {
+      "critChance": 0.025,
+      "critDamage": 0.025
+    },
+    "artKey": "bond_changsha",
+    "artStatus": "ready",
+    "tags": [
+      "蜀",
+      "暴击"
+    ]
+  },
+  {
+    "id": "bond_lianying",
+    "name": "火烧连营",
+    "story": "刘备伐吴，陆逊火烧连营七百里，大破蜀军。",
+    "unitIds": [
+      "luxun",
+      "liubei"
+    ],
+    "desc": "陆逊与刘备同时上阵：陆逊技能强度 +5%、「火烧连营」灼烧伤害 +6%；刘备生命上限 +4%。",
+    "params": {
+      "luxunSkillPower": 0.05,
+      "burnPct": 0.06,
+      "liubeiHpPct": 0.04
+    },
+    "artKey": "bond_lianying",
+    "artStatus": "ready",
+    "tags": [
+      "吴",
+      "蜀",
+      "火攻"
+    ]
+  },
+  {
+    "id": "bond_wuzi",
+    "name": "五子良将",
+    "story": "曹操麾下张辽、乐进、张郃等五子良将，征战四方。",
+    "unitIds": [
+      "zhangliao",
+      "yuejin",
+      "zhanghe"
+    ],
+    "desc": "张辽、乐进、张郃同时上阵：三人攻击力 +4%、攻速 +5%。",
+    "params": {
+      "atkPct": 0.04,
+      "asPct": 0.05
+    },
+    "artKey": "bond_wuzi",
+    "artStatus": "ready",
+    "tags": [
+      "魏",
+      "猛将"
+    ]
+  },
+  {
+    "id": "bond_fengyi",
+    "name": "凤仪亭",
+    "story": "吕布与貂蝉于凤仪亭相会，董卓撞破，父子反目。",
+    "unitIds": [
+      "lvbu",
+      "diaochan"
+    ],
+    "desc": "吕布与貂蝉同时上阵：吕布暴击率 +4%、暴击伤害 +5%；貂蝉初始法力 +3、受到伤害 -3%。",
+    "params": {
+      "lvbuCritChance": 0.04,
+      "lvbuCritDamage": 0.05,
+      "diaochanManaStart": 3,
+      "diaochanDmgReduce": 0.03
+    },
+    "artKey": "bond_fengyi",
+    "artStatus": "ready",
+    "tags": [
+      "群",
+      "暴击"
+    ]
+  }
+]

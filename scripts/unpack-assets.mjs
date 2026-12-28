@@ -8,7 +8,7 @@ const packDir = path.join(root, 'assets-pack');
 const outDir = path.join(root, 'public', 'assets', 'pixel');
 const fontDir = path.join(root, 'node_modules', '@fontsource', 'fusion-pixel-12px-proportional-sc');
 
-const PACKS = ['avatars', 'portraits', 'scenes', 'emblems', 'cards', 'result', 'weapons'];
+const PACKS = ['avatars', 'portraits', 'scenes', 'emblems', 'cards', 'result', 'weapons', 'bonds'];
 
 function readUInt16(buf, off) {
   return buf[off] | (buf[off + 1] << 8);

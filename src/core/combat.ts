@@ -32,6 +32,14 @@ import {
 } from './effects';
 import { Rng } from './rng';
 import { SKILL_HANDLERS } from './skills';
+import {
+  applyStoryBondsOnStart,
+  modifyStoryBondSkillParams,
+  onStoryBondDeath,
+  onStoryBondSkillHit,
+  storyBondDamageMult,
+  tryStoryBondSurvive,
+} from './storyBonds';
 import { computeTraits, tierFor } from './traits';
 import type {
   BattleEvent,
@@ -43,7 +51,6 @@ import type {
   UnitSnapshot,
   WeaponCastInfo,
 } from './types';
-
 export interface DamageOpts {
   isAttack?: boolean;
   canCrit?: boolean;
@@ -143,6 +150,8 @@ export class BattleContext {
         exclusiveWeapon: false,
         weaponEffectId: null,
         shieldArmorPct: 0,
+        storyBonds: [],
+        bondFlags: {},
         shields: [],
         effects: [],
         burn: null,
@@ -249,6 +258,14 @@ export class BattleContext {
       u.exclusiveWeapon = weapon.exclusiveUnitId === u.defId;
       u.weaponEffectId = u.exclusiveWeapon ? weapon.exclusiveEffect.id : null;
       if (u.exclusiveWeapon) onWeaponCombatStart(this, u);
+    }
+
+    // 3.8 典故羁绊（人物关系）：按队伍独立判定并应用开局效果
+    for (const team of [0, 1] as const) {
+      applyStoryBondsOnStart(
+        this,
+        this.units.filter((u) => u.team === team)
+      );
     }
 
     // 4. 初始法力（封顶 manaMax）
@@ -533,6 +550,9 @@ export class BattleContext {
     value *= 1 + effectiveVulnerable(dst, now);
     value *= 1 - effectiveDmgReduce(dst, now);
     if (src && src.alive) value *= 1 + effectiveDmgUp(src, now);
+    if (src && src.alive && !opts.dot && !opts.burn && !opts.extra) {
+      value *= storyBondDamageMult(this, src, dst);
+    }
     if (value < 1) value = 1;
 
     const leechRatio = getLeechRatio(dst, now);
@@ -559,7 +579,11 @@ export class BattleContext {
 
     dst.hp -= remaining;
     if (dst.hp <= 0) dst.hp = 0;
-    const willDie = dst.hp <= 0;
+    let willDie = dst.hp <= 0;
+    // 华容道：关羽首次致命伤害免死，保留 1 点生命并获得短时减伤
+    if (willDie && tryStoryBondSurvive(this, dst)) {
+      willDie = false;
+    }
 
     // 受击回蓝（致命伤害不回蓝）
     if (!opts.noMana && !willDie) {
@@ -611,6 +635,10 @@ export class BattleContext {
       if (dst.alive && src && src.alive && src.traitBurnDps > 0) {
         this.applyBurn(dst, src.traitBurnDps, src.traitBurnDuration, src.uid, false, 0);
       }
+      // 典故羁绊·火烧赤壁：周瑜/诸葛亮技能命中附加灼烧
+      if (dst.alive && src && src.alive) {
+        onStoryBondSkillHit(this, src, dst, opts);
+      }
       if (opts.isAttack && dst.alive && thorns > 0) {
         const victims = this.enemiesInRadiusOf(dst, 1);
         for (const v of [...victims]) {
@@ -654,6 +682,8 @@ export class BattleContext {
     unit.alive = false;
     unit.hp = 0;
     this.emit({ type: 'death', dstUid: unit.uid, hpAfter: 0, shieldAfter: 0 });
+    // 典故羁绊·阵亡触发（桃园三结义 / 父慈子孝）
+    onStoryBondDeath(this, unit);
     // 陆逊灼烧传播
     if (unit.burn && unit.burn.spread) {
       const burn = unit.burn;
@@ -802,6 +832,7 @@ export class BattleContext {
       });
       const castParams = { ...u.skill.params };
       modifyWeaponSkillParams(this, u, u.skill.id, castParams);
+      modifyStoryBondSkillParams(u, u.skill.id, castParams);
       const castInfo: WeaponCastInfo = {
         casterUid: u.uid,
         skillId: u.skill.id,

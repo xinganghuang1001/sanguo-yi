@@ -76,6 +76,10 @@ import {
   traitTooltipHtml,
   traitsCodexHtml,
   traitsPanelHtml,
+  storyBondsCodexHtml,
+  storyBondDetailModalHtml,
+  storyBondsPanelHtml,
+  storyBondTooltipHtml,
   unitStatsTooltipHtml,
   unitDetailModalHtml,
   upcomingOpponentHtml,
@@ -125,7 +129,7 @@ let settingsPausedReplay = false;
 let pausedRemainingMs: number | null = null;
 let startNotes: string[] = [];
 let lastPointerType = 'mouse';
-let codexTab: 'units' | 'traits' | 'events' | 'weapons' = 'units';
+let codexTab: 'units' | 'traits' | 'events' | 'weapons' | 'bonds' = 'units';
 let tutorialActive = false;
 let tutorialStepIndex = 0;
 let tutorialLayer: HTMLDivElement | null = null;
@@ -816,9 +820,10 @@ function renderCodex(): void {
   screen = 'codex';
   bgm.setScene('title');
   const unlocked = save.profile.unlockedUnitIds.length;
-  const tabs: { id: 'units' | 'traits' | 'events' | 'weapons'; label: string }[] = [
+  const tabs: { id: 'units' | 'traits' | 'events' | 'weapons' | 'bonds'; label: string }[] = [
     { id: 'units', label: `武将 ${unlocked}/20` },
     { id: 'traits', label: '羁绊效果' },
+    { id: 'bonds', label: '典故羁绊' },
     { id: 'events', label: '奇遇效果' },
     { id: 'weapons', label: `装备 ${WEAPON_LIST.length}` },
   ];
@@ -827,17 +832,21 @@ function renderCodex(): void {
       ? '武将图鉴'
       : codexTab === 'traits'
         ? '羁绊图鉴'
-        : codexTab === 'events'
-          ? '奇遇图鉴'
-          : '装备图鉴';
+        : codexTab === 'bonds'
+          ? '典故羁绊图鉴'
+          : codexTab === 'events'
+            ? '奇遇图鉴'
+            : '装备图鉴';
   const body =
     codexTab === 'units'
       ? `<div class="codex-grid">${codexHtml(save)}</div>`
       : codexTab === 'traits'
         ? traitsCodexHtml()
-        : codexTab === 'events'
-          ? eventsCodexHtml()
-          : weaponsCodexHtml();
+        : codexTab === 'bonds'
+          ? storyBondsCodexHtml()
+          : codexTab === 'events'
+            ? eventsCodexHtml()
+            : weaponsCodexHtml();
   app.innerHTML = `<div class="screen codex-screen">
     <header class="page-head">
       <button class="btn" id="btnBack">← 返回</button>
@@ -864,6 +873,7 @@ function renderCodex(): void {
         | 'traits'
         | 'events'
         | 'weapons'
+        | 'bonds'
         | null;
       if (!tab || tab === codexTab) return;
       codexTab = tab;
@@ -877,6 +887,14 @@ function renderCodex(): void {
       const defId = el.getAttribute('data-unit-detail') ?? '';
       if (!defId) return;
       openCodexUnitDetail(defId);
+    });
+  });
+  // 典故羁绊图鉴：点击卡片打开详情弹窗（大图立绘 + 效果说明 + 演义典故）
+  app.querySelectorAll<HTMLElement>('[data-bond-detail]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const bondId = el.getAttribute('data-bond-detail') ?? '';
+      if (!bondId) return;
+      openCodexBondDetail(bondId);
     });
   });
   const detailRoot = document.getElementById('codexDetail');
@@ -895,6 +913,15 @@ function openCodexUnitDetail(defId: string): void {
   const root = document.getElementById('codexDetail');
   if (!root) return;
   root.innerHTML = unitDetailModalHtml(defId);
+  sfx('click');
+  const closeBtn = root.querySelector<HTMLButtonElement>('[data-close-unit-detail]');
+  if (closeBtn) closeBtn.focus();
+}
+
+function openCodexBondDetail(bondId: string): void {
+  const root = document.getElementById('codexDetail');
+  if (!root) return;
+  root.innerHTML = storyBondDetailModalHtml(bondId);
   sfx('click');
   const closeBtn = root.querySelector<HTMLButtonElement>('[data-close-unit-detail]');
   if (closeBtn) closeBtn.focus();
@@ -1215,6 +1242,8 @@ function renderGamePage(): void {
       <aside class="panel right-col">
         <h3>羁绊</h3>
         <div id="traitsPanel" class="traits-panel"></div>
+        <h3>典故羁绊</h3>
+        <div id="storyBondsPanel" class="bonds-panel"></div>
         <h3>奇谋</h3>
         <div id="augmentList" class="augment-list"></div>
       </aside>
@@ -1414,6 +1443,27 @@ function renderGamePage(): void {
     if (!row) return;
     const id = row.getAttribute('data-trait');
     if (id) showTooltip(traitTooltipHtml(id), 0, 0);
+  });
+
+  const bondsEl = document.getElementById('storyBondsPanel')!;
+  bondsEl.addEventListener('mouseover', (e) => {
+    if (lastPointerType === 'touch') return;
+    const row = (e.target as HTMLElement).closest('.bond-row');
+    if (!row || !game) return;
+    const id = row.getAttribute('data-bond');
+    if (id) showTooltip(storyBondTooltipHtml(id, activeUnitDefIds(game.players[0])), e.clientX, e.clientY);
+  });
+  bondsEl.addEventListener('mousemove', (e) => {
+    if (lastPointerType === 'touch') return;
+    positionTooltip(e.clientX, e.clientY);
+  });
+  bondsEl.addEventListener('mouseleave', hideTooltip);
+  bondsEl.addEventListener('click', (e) => {
+    if (lastPointerType !== 'touch') return;
+    const row = (e.target as HTMLElement).closest('.bond-row');
+    if (!row || !game) return;
+    const id = row.getAttribute('data-bond');
+    if (id) showTooltip(storyBondTooltipHtml(id, activeUnitDefIds(game.players[0])), 0, 0);
   });
 
   const augEl = document.getElementById('augmentList')!;
@@ -1651,6 +1701,8 @@ function updateAll(): void {
   if (up) up.innerHTML = upcomingOpponentHtml(g);
   const tr = document.getElementById('traitsPanel');
   if (tr) tr.innerHTML = traitsPanelHtml(activeUnitDefIds(me));
+  const sbp = document.getElementById('storyBondsPanel');
+  if (sbp) sbp.innerHTML = storyBondsPanelHtml(activeUnitDefIds(me));
   const ag = document.getElementById('augmentList');
   if (ag) ag.innerHTML = augmentListHtml(me.augments);
   const wb = document.getElementById('weaponBag');
