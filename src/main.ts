@@ -77,8 +77,10 @@ import {
   traitsCodexHtml,
   traitsPanelHtml,
   unitStatsTooltipHtml,
+  unitDetailModalHtml,
   upcomingOpponentHtml,
   weaponBagHtml,
+  weaponsCodexHtml,
   weaponTooltipHtml,
 } from './render/ui';
 import {
@@ -123,7 +125,7 @@ let settingsPausedReplay = false;
 let pausedRemainingMs: number | null = null;
 let startNotes: string[] = [];
 let lastPointerType = 'mouse';
-let codexTab: 'units' | 'traits' | 'events' = 'units';
+let codexTab: 'units' | 'traits' | 'events' | 'weapons' = 'units';
 let tutorialActive = false;
 let tutorialStepIndex = 0;
 let tutorialLayer: HTMLDivElement | null = null;
@@ -814,18 +816,28 @@ function renderCodex(): void {
   screen = 'codex';
   bgm.setScene('title');
   const unlocked = save.profile.unlockedUnitIds.length;
-  const tabs: { id: 'units' | 'traits' | 'events'; label: string }[] = [
+  const tabs: { id: 'units' | 'traits' | 'events' | 'weapons'; label: string }[] = [
     { id: 'units', label: `武将 ${unlocked}/20` },
     { id: 'traits', label: '羁绊效果' },
     { id: 'events', label: '奇遇效果' },
+    { id: 'weapons', label: `装备 ${WEAPON_LIST.length}` },
   ];
-  const heading = codexTab === 'units' ? '武将图鉴' : codexTab === 'traits' ? '羁绊图鉴' : '奇遇图鉴';
+  const heading =
+    codexTab === 'units'
+      ? '武将图鉴'
+      : codexTab === 'traits'
+        ? '羁绊图鉴'
+        : codexTab === 'events'
+          ? '奇遇图鉴'
+          : '装备图鉴';
   const body =
     codexTab === 'units'
       ? `<div class="codex-grid">${codexHtml(save)}</div>`
       : codexTab === 'traits'
         ? traitsCodexHtml()
-        : eventsCodexHtml();
+        : codexTab === 'events'
+          ? eventsCodexHtml()
+          : weaponsCodexHtml();
   app.innerHTML = `<div class="screen codex-screen">
     <header class="page-head">
       <button class="btn" id="btnBack">← 返回</button>
@@ -841,19 +853,56 @@ function renderCodex(): void {
         .join('')}
     </div>
     <div class="codex-body">${body}</div>
+    <div id="codexDetail" class="codex-detail-root"></div>
     <div id="tooltip" class="tooltip hidden"></div>
   </div>`;
   document.getElementById('btnBack')!.addEventListener('click', renderTitle);
   app.querySelectorAll<HTMLButtonElement>('.codex-tab').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const tab = btn.getAttribute('data-codex-tab') as 'units' | 'traits' | 'events' | null;
+      const tab = btn.getAttribute('data-codex-tab') as
+        | 'units'
+        | 'traits'
+        | 'events'
+        | 'weapons'
+        | null;
       if (!tab || tab === codexTab) return;
       codexTab = tab;
       sfx('click');
       renderCodex();
     });
   });
+  // 武将图鉴：点击立绘打开详情（全身立绘 + 专属装备立绘与效果）
+  app.querySelectorAll<HTMLElement>('[data-unit-detail]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const defId = el.getAttribute('data-unit-detail') ?? '';
+      if (!defId) return;
+      openCodexUnitDetail(defId);
+    });
+  });
+  const detailRoot = document.getElementById('codexDetail');
+  if (detailRoot) {
+    detailRoot.addEventListener('click', (e) => {
+      const target = e.target as HTMLElement;
+      if (target.closest('[data-close-unit-detail]') || target.dataset.codexBackdrop === '1') {
+        closeCodexUnitDetail();
+      }
+    });
+  }
   syncTutorial();
+}
+
+function openCodexUnitDetail(defId: string): void {
+  const root = document.getElementById('codexDetail');
+  if (!root) return;
+  root.innerHTML = unitDetailModalHtml(defId);
+  sfx('click');
+  const closeBtn = root.querySelector<HTMLButtonElement>('[data-close-unit-detail]');
+  if (closeBtn) closeBtn.focus();
+}
+
+function closeCodexUnitDetail(): void {
+  const root = document.getElementById('codexDetail');
+  if (root) root.innerHTML = '';
 }
 
 function renderHistory(): void {
@@ -2199,6 +2248,7 @@ function showResultData(): void {
 // ---------- 键盘 ----------
 
 function onSpace(): void {
+  if (screen === 'codex') return;
   if (screen !== 'game' || !game) return;
   if (resultStage === 'portrait') {
     showResultData();
@@ -2242,6 +2292,16 @@ bgm.setVolume(save.settings.bgmVolume);
 bgm.setMuted(save.settings.bgmMuted);
 window.addEventListener('pointerdown', unlockAudio);
 window.addEventListener('keydown', unlockAudio);
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && screen === 'codex') {
+    const root = document.getElementById('codexDetail');
+    if (root && root.innerHTML.trim()) {
+      e.preventDefault();
+      closeCodexUnitDetail();
+      sfx('click');
+    }
+  }
+});
 bindKeyboard({
   onSpace,
   onRefresh,

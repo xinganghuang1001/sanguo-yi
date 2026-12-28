@@ -9,6 +9,7 @@ import {
   TRAIT_LIST,
   UNIT_LIST,
   UNIT_MAP,
+  WEAPON_LIST,
   WEAPON_MAP,
   WEAPON_RARITY_COLORS,
   WEAPON_RARITY_NAMES,
@@ -17,6 +18,7 @@ import {
 import {
   describeShopSlot,
   findWeaponHolder,
+  getExclusiveWeaponForUnit,
   getOwnedWeapons,
   getWeaponById,
   getWeaponOwnerName,
@@ -548,7 +550,10 @@ export function codexHtml(save: SaveData): string {
     }
     return `<div class="codex-card open" style="--fc:${fc};--cc:${costColor}">
       <div class="codex-top"><span class="cost-dot" style="background:${costColor}">${def.cost}</span><b class="codex-name">${esc(def.name)}</b><span class="codex-tags"><i style="color:${fc}">${FACTION_NAMES[def.faction]}</i><i>${CLASS_NAMES[def.class]}</i></span></div>
-      <img class="codex-avatar" src="${avatarUrl(def.id)}" alt="" />
+      <button class="codex-avatar-btn" type="button" data-unit-detail="${def.id}" aria-label="查看 ${esc(def.name)} 全身立绘">
+        <img class="codex-avatar" src="${avatarUrl(def.id)}" alt="" />
+        <span class="codex-avatar-tip">查看立绘</span>
+      </button>
       <div class="codex-stats">
         <span>生命 ${def.hp}</span><span>攻击 ${def.atk}</span><span>攻速 ${def.as.toFixed(2)}</span>
         <span>护甲 ${def.armor}</span><span>魔抗 ${def.mr}</span><span>射程 ${def.range}</span>
@@ -558,6 +563,94 @@ export function codexHtml(save: SaveData): string {
       <div class="codex-meta">购买 ${stat?.purchases ?? 0} 次 · 最高 ${stat?.maxStar ?? 1}★</div>
     </div>`;
   }).join('');
+}
+
+/** 武将详情弹窗：全身立绘 + 属性技能 + 专属装备立绘与效果 */
+export function unitDetailModalHtml(defId: string): string {
+  const def = UNIT_MAP[defId];
+  if (!def) return '';
+  const weapon = getExclusiveWeaponForUnit(defId);
+  const costColor = COST_COLORS[def.cost] ?? '#9aa7b5';
+  const fc = FACTION_COLORS[def.faction] ?? '#888';
+  const weaponBlock = weapon
+    ? `<div class="codex-weapon-block" style="--rarity:${WEAPON_RARITY_COLORS[weapon.rarity]}">
+        <div class="codex-weapon-head">
+          <span class="codex-weapon-art">
+            <img src="${weaponArtUrl(weapon.artKey)}" alt="" loading="lazy" draggable="false" onerror="this.style.display='none'" />
+          </span>
+          <span class="codex-weapon-title">
+            <b>${esc(weapon.name)}</b>
+            <small style="color:${WEAPON_RARITY_COLORS[weapon.rarity]}">${WEAPON_RARITY_NAMES[weapon.rarity]} · ${esc(weapon.type)} · ${weaponShopPrice(weapon)} 金</small>
+            <small class="codex-weapon-stats">${esc(weaponStatsText(weapon))}</small>
+          </span>
+        </div>
+        <div class="codex-weapon-effect"><b>${esc(weapon.exclusiveEffect.name)}</b>：${esc(weapon.exclusiveEffect.desc)}</div>
+        <div class="codex-weapon-lore">${esc(weapon.lore ?? '')}</div>
+      </div>`
+    : '';
+  return `<div class="codex-modal-backdrop" data-codex-backdrop="1">
+    <div class="modal codex-detail-modal" role="dialog" aria-modal="true" aria-label="${esc(def.name)} 详情">
+      <div class="codex-detail-head">
+        <div class="codex-detail-title">
+          <span class="cost-dot" style="background:${costColor}">${def.cost}</span>
+          <b style="color:#fff8e6">${esc(def.name)}</b>
+          <span class="codex-detail-tags"><i style="color:${fc}">${FACTION_NAMES[def.faction]}</i><i>${CLASS_NAMES[def.class]}</i></span>
+        </div>
+        <button class="btn tiny" type="button" data-close-unit-detail>关闭</button>
+      </div>
+      <div class="codex-detail-body">
+        <div class="codex-detail-portrait">
+          <img class="codex-detail-portrait-img" src="${portraitUrl(defId)}" alt="${esc(def.name)} 全身立绘" loading="lazy" draggable="false" onerror="this.style.display='none'; if (this.nextElementSibling) this.nextElementSibling.style.display='flex'" />
+          <span class="codex-detail-portrait-ph">${esc(def.name)}</span>
+        </div>
+        <div class="codex-detail-info">
+          <div class="codex-detail-stats">
+            <span>生命 <b>${def.hp}</b></span><span>攻击 <b>${def.atk}</b></span><span>攻速 <b>${def.as.toFixed(2)}</b></span>
+            <span>护甲 <b>${def.armor}</b></span><span>魔抗 <b>${def.mr}</b></span><span>射程 <b>${def.range}</b></span>
+            <span>法力 <b>${def.manaStart}/${def.manaMax}</b></span>
+          </div>
+          <div class="codex-detail-skill"><b>${esc(def.skill.name)}</b>：${esc(def.skill.desc)}</div>
+          ${weaponBlock}
+        </div>
+      </div>
+      <div class="codex-detail-foot">点击背景或按 Esc 关闭</div>
+    </div>
+  </div>`;
+}
+
+/** 图鉴·装备页：列出 20 件专属武器的立绘、属性、专属效果与演义依据 */
+export function weaponsCodexHtml(): string {
+  const sorted = sortWeaponsForDisplay(WEAPON_LIST);
+  return `<div class="codex-weapons">
+    <div class="weapon-codex-grid">
+      ${sorted
+        .map((w) => {
+          const rarityColor = WEAPON_RARITY_COLORS[w.rarity] ?? '#9aa7b5';
+          const ownerName = getWeaponOwnerName(w);
+          const art =
+            w.artStatus === 'ready'
+              ? `<img class="weapon-codex-art" src="${weaponArtUrl(w.artKey)}" alt="${esc(w.name)}" loading="lazy" draggable="false" onerror="this.style.display='none'; if (this.nextElementSibling) this.nextElementSibling.style.display='flex'" />`
+              : '';
+          return `<article class="weapon-codex-card rarity-${w.rarity}" style="--rarity:${rarityColor}">
+            <header class="weapon-codex-head">
+              <span class="weapon-codex-art-wrap">${art}<span class="weapon-codex-art-ph">${esc(w.name.slice(0, 1))}</span></span>
+              <span class="weapon-codex-title">
+                <b>${esc(w.name)}</b>
+                <small class="weapon-codex-meta">${WEAPON_RARITY_NAMES[w.rarity]} · ${esc(w.type)} · ${weaponShopPrice(w)} 金</small>
+                <small class="weapon-codex-owner">专属角色：${esc(ownerName)}</small>
+              </span>
+            </header>
+            <div class="weapon-codex-stats">${esc(weaponStatsText(w))}</div>
+            <div class="weapon-codex-effect"><b>${esc(w.exclusiveEffect.name)}</b>：${esc(w.exclusiveEffect.desc)}</div>
+            <div class="weapon-codex-trigger">触发：${esc(w.exclusiveEffect.trigger.condition ?? '装备者为专属角色')}</div>
+            <div class="weapon-codex-desc">${esc(w.description)}</div>
+            ${w.lore ? `<div class="weapon-codex-lore">${esc(w.lore)}</div>` : ''}
+          </article>`;
+        })
+        .join('')}
+    </div>
+    <div class="codex-note">装备初始不会自动装备；在商店刷新后购买（每件限购 1 次），再于准备阶段装备给任意角色。仅专属角色装备自己的专属武器时触发专属效果。</div>
+  </div>`;
 }
 
 /** 图鉴·羁绊效果页：列出全部羁绊的各档位效果 */

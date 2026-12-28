@@ -1,7 +1,7 @@
 {
   "name": "sanguo-yi",
   "private": true,
-  "version": "1.2.2",
+  "version": "1.2.3",
   "type": "module",
   "scripts": {
     "start": "node scripts/launch.mjs",
